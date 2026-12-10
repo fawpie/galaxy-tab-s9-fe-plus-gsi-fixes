@@ -1,0 +1,269 @@
+#!/sbin/sh
+# TWRP installer for SM-X610 Android 16+ GSI SELinux genfscon conflict fix.
+# Patches conflicting genfscon lines in raw EXT4 /system in-place via super,
+# then verifies compilation with the GSI's own secilc.
+
+ui_fd=$2
+case "$ui_fd" in ''|*[!0-9]*) exit 1 ;; esac
+
+ui() {
+    case "$ui_fd" in
+        [0-9]) printf 'ui_print %s\nui_print\n' "$*" >&"$ui_fd" ;;
+        *) printf 'ui_print %s\nui_print\n' "$*" >> "/proc/self/fd/$ui_fd" ;;
+    esac
+}
+
+work=$(mktemp -d /tmp/a16-sepolicy-fix.XXXXXXXX) || exit 1
+sys_mnt="$work/sys"
+vnd_mnt="$work/vnd"
+rolled_back=0
+
+cleanup() {
+    umount "$sys_mnt" 2>/dev/null
+    umount "$vnd_mnt" 2>/dev/null
+    rm -rf "$work"
+}
+trap cleanup EXIT
+
+rollback() {
+    [ "$rolled_back" = 1 ] && return
+    rolled_back=1
+    if [ -s "$work/rollback.list" ]; then
+        ui "Rolling back super partition changes..."
+        umount "$sys_mnt" 2>/dev/null
+        while read -r blk orig_file; do
+            [ -f "$orig_file" ] || continue
+            dd if="$orig_file" of="$super_dev" bs=4096 seek="$blk" count=2 conv=notrunc,fsync 2>/dev/null
+        done < "$work/rollback.list"
+        sync
+    fi
+}
+
+fail() {
+    rollback
+    ui "Error: $*"
+    exit 1
+}
+
+[ -n "$(getprop ro.twrp.version)" ] || fail "TWRP recovery environment is required."
+
+dev_str="$(getprop ro.product.device):$(getprop ro.product.vendor.device):$(getprop ro.product.model)"
+case "$dev_str" in
+    gts9fepwifi:*|*:gts9fepwifi:*|*:*:SM-X610) ;;
+    *) ui "Warning: device ($dev_str) is not SM-X610/gts9fepwifi; proceeding with generic checks." ;;
+esac
+
+sys_dev=/dev/block/mapper/system
+vnd_dev=/dev/block/mapper/vendor
+super_dev=/dev/block/by-name/super
+
+[ -b "$sys_dev" ] || fail "Cannot find logical system block device ($sys_dev)."
+[ -b "$vnd_dev" ] || fail "Cannot find logical vendor block device ($vnd_dev)."
+[ -b "$super_dev" ] || fail "Cannot find super block device ($super_dev)."
+
+# Verify grep -b support in this recovery busybox/toybox
+printf 'aa\nbb\n' > "$work/gcheck"
+if ! grep -abF 'bb' "$work/gcheck" 2>/dev/null | grep -q '^3:'; then
+    fail "Recovery grep does not support byte-offset matching (-abF)."
+fi
+
+umount /system_root 2>/dev/null
+umount /system 2>/dev/null
+umount /vendor 2>/dev/null
+
+ext4_magic=$(dd if="$sys_dev" bs=1 skip=1080 count=2 2>/dev/null | od -tx1 -An | tr -d ' \n')
+erofs_magic=$(dd if="$sys_dev" bs=1 skip=1024 count=4 2>/dev/null | od -tx1 -An | tr -d ' \n')
+
+if [ "$erofs_magic" = "e2e1f5e0" ]; then
+    fail "EROFS system image detected. In-place patching only supports raw EXT4 GSIs."
+fi
+[ "$ext4_magic" = "53ef" ] || fail "System partition is not raw EXT4 (magic=$ext4_magic)."
+
+mkdir -p "$sys_mnt" "$vnd_mnt" || fail "Cannot create temporary mountpoints."
+mount -t ext4 -o ro "$sys_dev" "$sys_mnt" || fail "Cannot mount system read-only."
+mount -o ro "$vnd_dev" "$vnd_mnt" || fail "Cannot mount vendor read-only."
+
+plat_cil="$sys_mnt/system/etc/selinux/plat_sepolicy.cil"
+vnd_cil="$vnd_mnt/etc/selinux/vendor_sepolicy.cil"
+vnd_pub="$vnd_mnt/etc/selinux/plat_pub_versioned.cil"
+vers_file="$vnd_mnt/etc/selinux/plat_sepolicy_vers.txt"
+
+[ -f "$plat_cil" ] || fail "Missing plat_sepolicy.cil in GSI."
+[ -f "$vnd_cil" ] || fail "Missing vendor_sepolicy.cil in vendor."
+[ -f "$vnd_pub" ] || fail "Missing plat_pub_versioned.cil in vendor."
+[ -f "$vers_file" ] || fail "Missing plat_sepolicy_vers.txt in vendor."
+
+vnd_ver=$(tr -d ' \r\n' < "$vers_file")
+[ -n "$vnd_ver" ] || fail "Empty vendor sepolicy version."
+
+map_sys="$sys_mnt/system/etc/selinux/mapping/$vnd_ver.cil"
+map_sys_compat="$sys_mnt/system/etc/selinux/mapping/$vnd_ver.compat.cil"
+ext_cil="$sys_mnt/system/system_ext/etc/selinux/system_ext_sepolicy.cil"
+map_ext="$sys_mnt/system/system_ext/etc/selinux/mapping/$vnd_ver.cil"
+map_ext_compat="$sys_mnt/system/system_ext/etc/selinux/mapping/$vnd_ver.compat.cil"
+
+secilc_bin="$sys_mnt/system/bin/secilc"
+linker_bin="$sys_mnt/system/bin/bootstrap/linker64"
+lib_path="$sys_mnt/system/lib64:$sys_mnt/system/lib64/bootstrap"
+[ -x "$secilc_bin" ] || fail "Missing GSI secilc binary."
+
+run_secilc() {
+    out_log="$1"
+    out_pol="$2"
+    set -- -m -M true -G -N -c 30 "$plat_cil"
+    [ -f "$map_sys" ] && set -- "$@" "$map_sys"
+    [ -f "$map_sys_compat" ] && set -- "$@" "$map_sys_compat"
+    [ -f "$ext_cil" ] && set -- "$@" "$ext_cil"
+    [ -f "$map_ext" ] && set -- "$@" "$map_ext"
+    [ -f "$map_ext_compat" ] && set -- "$@" "$map_ext_compat"
+    set -- "$@" "$vnd_cil" "$vnd_pub" -o "$out_pol" -f /dev/null
+
+    if [ -x "$linker_bin" ]; then
+        LD_LIBRARY_PATH="$lib_path" "$linker_bin" "$secilc_bin" "$@" >"$out_log" 2>&1
+    else
+        LD_LIBRARY_PATH="$lib_path" "$secilc_bin" "$@" >"$out_log" 2>&1
+    fi
+}
+
+ui "Checking SELinux policy compilation (vendor v$vnd_ver)..."
+if run_secilc "$work/secilc1.log" "$work/sepolicy1"; then
+    rm -f "$work/sepolicy1"
+    ui "SELinux policy already compiles cleanly. No changes needed."
+    exit 0
+fi
+
+grep -o 'plat_sepolicy\.cil:[0-9]*' "$work/secilc1.log" | cut -d: -f2 | sort -nu > "$work/lines.txt"
+if [ ! -s "$work/lines.txt" ]; then
+    ui "secilc failed with non-plat_sepolicy error:"
+    head -n 6 "$work/secilc1.log" | while IFS= read -r l; do ui "  $l"; done
+    fail "Unsupported secilc failure; no changes were made."
+fi
+
+line_count=$(wc -l < "$work/lines.txt" | tr -d ' ')
+[ "$line_count" -le 16 ] || fail "Too many conflicting lines ($line_count); aborting safely."
+
+: > "$work/targets.txt"
+while IFS= read -r lno; do
+    rule_line=$(sed -n "${lno}p" "$plat_cil")
+    case "$rule_line" in
+        '(genfscon '*) printf '%s\n' "$rule_line" >> "$work/targets.txt" ;;
+        *) fail "Line $lno is not a genfscon rule: $rule_line" ;;
+    esac
+done < "$work/lines.txt"
+
+# Parse lpdump extents for logical partition "system"
+lpdump 2>/dev/null | awk '
+    /^[[:space:]]*Name:[[:space:]]+/ { in_sys = ($2 == "system"); next }
+    in_sys && /^[[:space:]]*[0-9]+ \.\. [0-9]+ linear super [0-9]+/ {
+        print $1, $3, $5
+    }
+' > "$work/extents.txt"
+[ -s "$work/extents.txt" ] || fail "Could not read system extents from lpdump."
+
+sys_bytes=$(blockdev --getsize64 "$sys_dev")
+[ -n "$sys_bytes" ] && [ "$sys_bytes" -gt 0 ] || fail "Cannot determine system partition size."
+
+# Scan /dev/block/mapper/system in 8 MiB chunks with 4 KiB overlap
+: > "$work/offsets.txt"
+chunk_blocks=2048
+total_blocks=$(( (sys_bytes + 4095) / 4096 ))
+
+while IFS= read -r target_line; do
+    ui "Locating rule: $target_line"
+    match_count=0
+    found_off=""
+    skip_blk=0
+    while [ "$skip_blk" -lt "$total_blocks" ]; do
+        rem_blk=$((total_blocks - skip_blk))
+        cnt=$chunk_blocks
+        [ "$rem_blk" -lt "$cnt" ] && cnt=$rem_blk
+        base_byte=$((skip_blk * 4096))
+        dd if="$sys_dev" bs=4096 skip="$skip_blk" count="$cnt" 2>/dev/null \
+            | tr '\0' '\n' \
+            | grep -abFx "$target_line" > "$work/hits.tmp"
+        if [ -s "$work/hits.tmp" ]; then
+            while IFS=: read -r rel_off _; do
+                abs_off=$((base_byte + rel_off))
+                case " $found_off " in
+                    *" $abs_off "*) ;;
+                    *)
+                        found_off="$found_off $abs_off"
+                        match_count=$((match_count + 1))
+                        ;;
+                esac
+            done < "$work/hits.tmp"
+        fi
+        [ "$rem_blk" -le "$chunk_blocks" ] && break
+        skip_blk=$((skip_blk + chunk_blocks - 1))
+    done
+
+    [ "$match_count" = 1 ] || fail "Expected 1 match for rule, found $match_count."
+    abs_off=$(printf '%s' "$found_off" | tr -d ' ')
+    printf '%s|%s\n' "$abs_off" "$target_line" >> "$work/offsets.txt"
+done < "$work/targets.txt"
+
+umount "$sys_mnt" || fail "Cannot unmount system before patching."
+umount "$vnd_mnt" || fail "Cannot unmount vendor before patching."
+
+# Map logical offset -> physical super offset and perform 8 KiB read-modify-write
+: > "$work/rollback.list"
+idx=0
+while IFS='|' read -r log_off target_line; do
+    idx=$((idx + 1))
+    log_sec=$((log_off / 512))
+    log_rem=$((log_off % 512))
+    phys_sec=$(awk -v s="$log_sec" '$1 <= s && s <= $2 { print $3 + (s - $1); exit }' "$work/extents.txt")
+    [ -n "$phys_sec" ] || fail "Failed to map logical sector $log_sec to super."
+    phys_off=$((phys_sec * 512 + log_rem))
+
+    blk=$((phys_off / 4096))
+    in_blk=$((phys_off % 4096))
+    rule_len=${#target_line}
+
+    orig_bin="$work/orig_${idx}.bin"
+    patched_bin="$work/patched_${idx}.bin"
+
+    dd if="$super_dev" of="$orig_bin" bs=4096 skip="$blk" count=2 2>/dev/null
+    [ "$(wc -c < "$orig_bin")" = 8192 ] || fail "Failed to read 8 KiB super window at block $blk."
+
+    printf '%s\n' "$target_line" > "$work/expected_${idx}.bin"
+    dd if="$orig_bin" of="$work/actual_${idx}.bin" bs=1 skip="$in_blk" count=$((rule_len + 1)) 2>/dev/null
+    cmp -s "$work/expected_${idx}.bin" "$work/actual_${idx}.bin" || fail "Byte mismatch at super offset $phys_off."
+
+    # Build equal-length CIL comment: ';' followed by (rule_len - 1) spaces
+    comment=";"
+    sp_count=$((rule_len - 1))
+    while [ "$sp_count" -gt 0 ]; do
+        comment="$comment "
+        sp_count=$((sp_count - 1))
+    done
+
+    dd if="$orig_bin" bs=1 count="$in_blk" 2>/dev/null > "$patched_bin"
+    printf '%s' "$comment" >> "$patched_bin"
+    tail_skip=$((in_blk + rule_len))
+    tail_cnt=$((8192 - tail_skip))
+    dd if="$orig_bin" bs=1 skip="$tail_skip" count="$tail_cnt" 2>/dev/null >> "$patched_bin"
+
+    [ "$(wc -c < "$patched_bin")" = 8192 ] || fail "Patched window size invalid."
+
+    printf '%s %s\n' "$blk" "$orig_bin" >> "$work/rollback.list"
+    dd if="$patched_bin" of="$super_dev" bs=4096 seek="$blk" count=2 conv=notrunc,fsync 2>/dev/null \
+        || fail "Failed writing patched window to super at block $blk."
+done < "$work/offsets.txt"
+
+sync
+echo 3 > /proc/sys/vm/drop_caches 2>/dev/null || true
+
+mount -t ext4 -o ro "$sys_dev" "$sys_mnt" || fail "Failed to remount system for verification."
+mount -o ro "$vnd_dev" "$vnd_mnt" || fail "Failed to remount vendor for verification."
+
+ui "Verifying SELinux policy compilation after patch..."
+if ! run_secilc "$work/secilc2.log" "$work/sepolicy2" || [ ! -s "$work/sepolicy2" ]; then
+    head -n 6 "$work/secilc2.log" | while IFS= read -r l; do ui "  $l"; done
+    fail "Post-patch secilc verification failed; original bytes restored."
+fi
+rm -f "$work/sepolicy2"
+
+ui "Success: patched $idx conflicting genfscon rule(s) and verified secilc (RC=0)."
+ui "You can now Reboot System."
+exit 0
