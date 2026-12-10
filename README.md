@@ -42,3 +42,19 @@ The `SM-X610` panel is physically portrait (`1600x2560`, `90Hz / 60Hz / 30Hz`). 
 * Standard bootloader `fastboot` does not work on Samsung; flash GSIs via **`fastbootd`** (`adb reboot fastboot` from TWRP) or TWRP.
 * When migrating from One UI (encrypted `/data`), back up personal files first and run **`Wipe -> Format Data -> yes`** in TWRP before the first GSI boot.
 * **KernelSU Next v3.4+ users:** Install a mounting metamodule such as [meta-overlayfs](https://github.com/KernelSU-Modules-Repo/meta-overlayfs) and reboot once **before** installing `auto-brightness-fix`, otherwise `/system/product/overlay` modules will not be mounted.
+* **Do not force Vulkan RenderEngine (`skiavkthreaded` / `ro.hwui.use_vulkan=1`) on Android 16 GSIs:** Verified to cause a bootloop on the `SM-X610` Mali-G68 (`r38p1`) Android 13 vendor drivers.
+
+---
+
+## Known Issues (Unresolved)
+
+### Slow Boot, ~20s Black Screen, and Occasional Single Watchdog Reboot on Boot
+* **Affected setups:** Observed on LineageOS 22.2 (`2026-01-05` GAPPS EROFS GSI) over `X610XXU7CYE1` vendor.
+* **Symptoms:**
+  * After the Samsung bootloader screens, the display stays completely black for ~20 seconds and the boot animation only appears for a few seconds right before the lock screen (or is skipped entirely).
+  * Occasionally, a boot hits a single kernel watchdog reset and then boots normally on the next attempt.
+* **Observed root cause (from `/data/adb/ksu/log/` & `/data/tombstones/`):**
+  * TrebleDroid's `/system/etc/init/vndk.rc` triggers `on property:ro.sf.lcd_density=* -> restart surfaceflinger` while `SurfaceFlinger` is initializing display 0 (because `ro.sf.lcd_density=340` is set in Samsung vendor).
+  * Killing `SurfaceFlinger` mid-init without restarting `vendor.hwcomposer-2-4` leaves Samsung's `composer@2.4-service` stuck in `destroying composer client` for ~21 seconds. During this window, `SurfaceFlinger` crashes 3 times (`SIGABRT: failed to create composer client`), delaying `bootanimation` until ~34s (`BootAnimationShownTiming: ~34000ms`).
+  * The same `SurfaceFlinger` restart triggers a `zygote`/HAL restart storm; rarely, Samsung's `wifi@1.0-service` hits a CPU hardlockup (`DPON` watchdog reset) during that race and recovers cleanly on the following boot.
+* **Status:** **Unresolved.** Because `init` parses `/system/etc/init/vndk.rc` before `post-fs-data` and EROFS GSIs are read-only, this cannot be patched via a Magisk/KernelSU overlay module. Once booted, the system runs normally.
