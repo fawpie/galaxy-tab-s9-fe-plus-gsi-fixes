@@ -40,3 +40,4 @@ The `SM-X610` panel is physically portrait (`1600x2560`, `90Hz / 60Hz / 30Hz`). 
 * Always use **`arm64` + `ab` (`b`)** GSI images (never `a-only` or `vndklite`).
 * Standard bootloader `fastboot` does not work on Samsung; flash GSIs via **`fastbootd`** (`adb reboot fastboot` from TWRP) or TWRP.
 * When migrating from One UI (encrypted `/data`), back up personal files first and run **`Wipe -> Format Data -> yes`** in TWRP before the first GSI boot.
+* **KernelSU Next v3.4+ users:** Install a mounting metamodule such as [meta-overlayfs](https://github.com/KernelSU-Modules-Repo/meta-overlayfs) and reboot once **before** installing `auto-brightness-fix`, otherwise `/system/product/overlay` modules will not be mounted.

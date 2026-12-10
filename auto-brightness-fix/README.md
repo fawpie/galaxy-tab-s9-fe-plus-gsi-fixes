@@ -16,11 +16,19 @@ The ambient light sensor reported live lux readings on this setup. The overlay e
 
 ## Installation
 
+### Magisk
 1. Download `galaxy-tab-s9-fe-plus-gsi-autobrightness-v1.2.0.zip` from [Releases](https://github.com/fawpie/galaxy-tab-s9-fe-plus-gsi-fixes/releases/latest).
 2. In Magisk, open **Modules → Install from storage** and select the ZIP.
 3. Reboot and turn on **Adaptive brightness** under **Settings → Display**.
 
-To remove the fix, remove the module in Magisk and reboot.
+### KernelSU Next (v3.4+)
+KernelSU Next v3.4+ decouples `/system` and `/product` mounting into a **metamodule**. Without a mounting metamodule, `system/product/overlay/FawpieAdaptiveBrightness.apk` will not be mounted.
+
+1. Install a mounting metamodule such as [meta-overlayfs](https://github.com/KernelSU-Modules-Repo/meta-overlayfs) in KernelSU Next and **reboot once** to activate it.
+2. Install `galaxy-tab-s9-fe-plus-gsi-autobrightness-v1.2.0.zip` in KernelSU Next and reboot again.
+3. Turn on **Adaptive brightness** under **Settings → Display**.
+
+To remove the fix, remove the module in Magisk or KernelSU Next and reboot.
 
 ## Brightness calibration
 
