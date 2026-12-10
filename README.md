@@ -6,6 +6,7 @@ A collection of device-tested fixes, patches, and Treble configuration notes for
 
 | Fix | Purpose | Format | Link |
 | --- | --- | --- | --- |
+| **Media, Codec & GSI Stability Fix** | Fixes Exynos C2 SBWC video freeze/loop (TikTok/HEVC/H.264) while keeping MFC HW decode, unlocks Dolby `AC-3`/`E-AC-3`/`Atmos JOC`/`AC-4`, stops `vaultkeeperd` TrustZone crash loop, fixes `hal_thermal` SELinux denial, and tunes `vm.swappiness=60` | Magisk / KernelSU module (no `meta-overlayfs` required) | [media-codec-fix/](media-codec-fix/) |
 | **90Hz & Landscape Smoothness Fix** | Fixes landscape Recents / drawer / UI animation stutter (`42.7% -> 0.63%` jank, `40 ms -> 6 ms`) via Mali-G68 DVFS floor, `schedutil`, `uclamp`, and 90Hz lock | Magisk / KernelSU module (with Action profile toggle) | [landscape-smoothness-fix/](landscape-smoothness-fix/) |
 | **Android 16+ SEPolicy `genfscon` Fix** | Fixes immediate reboot-to-TWRP caused by `plat_sepolicy.cil` vs `vendor_sepolicy.cil` `/bus/usb/devices` conflict | TWRP ZIP & Python PC patcher (EXT4) | [sepolicy-a16-fix/](sepolicy-a16-fix/) |
 | **Adaptive Brightness Fix** | Enables Android Adaptive brightness with a device-tested lux-to-backlight curve (`0 lux -> 1`) | Magisk / KernelSU module | [auto-brightness-fix/](auto-brightness-fix/) |

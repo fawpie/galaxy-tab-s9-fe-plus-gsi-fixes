@@ -1,0 +1,3 @@
+# Disable Exynos C2 SBWC (Samsung Block-Wise Compression) on GSI
+# Fixes video frame freeze/loop glitches (especially HEVC/TikTok) while keeping full MFC HW decoding
+vendor.debug.c2.sbwc.enable=false

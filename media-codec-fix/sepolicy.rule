@@ -1,0 +1,2 @@
+# Allow Samsung thermal HAL to read system_prop without 10s SELinux denial spam
+allow hal_thermal_default system_prop file { read open getattr map }
