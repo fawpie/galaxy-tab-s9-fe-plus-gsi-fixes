@@ -1,0 +1,6 @@
+id=fawpie_smx610_smoothness
+name=Galaxy Tab S9 FE+ GSI 90Hz & Landscape Smoothness Fix
+version=1.0.0
+versionCode=1
+author=fawpie
+description=Fixes landscape 90Hz animation stutter on SM-X610 GSIs via Mali-G68 DVFS floor, schedutil, uclamp, and Action profile toggle.
