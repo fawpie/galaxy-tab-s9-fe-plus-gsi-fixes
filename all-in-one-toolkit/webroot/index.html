@@ -1,0 +1,1317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SM-X610 GSI Toolkit</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --card: #131a26;
+    --card-alt: #192233;
+    --border: #243047;
+    --text: #eef2f9;
+    --muted: #93a3bc;
+    --accent: #3b82f6;
+    --accent-soft: rgba(59,130,246,0.16);
+    --green: #22c55e;
+    --green-soft: rgba(34,197,94,0.15);
+    --amber: #f59e0b;
+    --amber-soft: rgba(245,158,11,0.15);
+    --red: #ef4444;
+    --purple: #a855f7;
+    --purple-soft: rgba(168,85,247,0.16);
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; padding: 16px; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.45;
+  }
+  .container { max-width: 1100px; margin: 0 auto; }
+  header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 12px; margin-bottom: 14px;
+  }
+  .brand h1 { margin: 0; font-size: 1.32rem; font-weight: 700; letter-spacing: -0.02em; }
+  .brand p { margin: 2px 0 0; font-size: 0.8rem; color: var(--muted); }
+  .head-actions { display: flex; gap: 8px; align-items: center; }
+  .lang-select, .refresh-btn {
+    background: var(--card); border: 1px solid var(--border); color: var(--text);
+    padding: 7px 11px; border-radius: 10px; font-size: 0.82rem; font-weight: 600;
+    cursor: pointer; width: auto; margin: 0;
+  }
+  .refresh-btn:active { opacity: 0.7; }
+
+  .telemetry { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .pill {
+    background: var(--card); border: 1px solid var(--border);
+    padding: 7px 12px; border-radius: 999px; font-size: 0.79rem;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .pill strong { color: var(--text); font-weight: 600; }
+  .pill span { color: var(--muted); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--green); }
+  .dot.amber { background: var(--amber); }
+  .dot.blue { background: var(--accent); }
+
+  .grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  @media (min-width: 800px) { .grid { grid-template-columns: 1.25fr 1fr; align-items: start; } }
+  .col { display: flex; flex-direction: column; gap: 14px; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px;
+  }
+  .card-head {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+    margin-bottom: 12px;
+  }
+  .card-title { font-size: 1.02rem; font-weight: 700; margin: 0; }
+  .card-sub { font-size: 0.78rem; color: var(--muted); margin: 3px 0 0; }
+
+  .badge {
+    font-size: 0.71rem; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+    background: var(--card-alt); color: var(--muted); border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .badge.on { background: var(--green-soft); color: var(--green); border-color: rgba(34,197,94,0.35); }
+  .badge.game { background: var(--amber-soft); color: var(--amber); border-color: rgba(245,158,11,0.4); }
+  .badge.dolby { background: var(--purple-soft); color: #c084fc; border-color: rgba(168,85,247,0.4); }
+
+  .switch { position: relative; display: inline-block; width: 48px; height: 27px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; inset: 0; cursor: pointer;
+    background: #273248; border-radius: 999px; transition: 0.2s;
+  }
+  .slider:before {
+    content: ""; position: absolute; height: 21px; width: 21px; left: 3px; bottom: 3px;
+    background: #fff; border-radius: 50%; transition: 0.2s;
+  }
+  input:checked + .slider { background: var(--accent); }
+  input:checked + .slider.green { background: var(--green); }
+  input:checked + .slider.purple { background: var(--purple); }
+  input:checked + .slider:before { transform: translateX(21px); }
+
+  .seg {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    background: var(--bg); padding: 4px; border-radius: 12px; border: 1px solid var(--border);
+    margin-bottom: 12px;
+  }
+  .seg-btn {
+    border: none; background: transparent; color: var(--muted); padding: 8px 10px;
+    border-radius: 9px; font-size: 0.82rem; font-weight: 700; cursor: pointer; transition: 0.15s;
+  }
+  .seg-btn.active { background: var(--accent); color: #fff; }
+
+  .row {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 10px 0; border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .row:first-of-type { border-top: none; padding-top: 4px; }
+  .row-label { font-size: 0.87rem; font-weight: 600; }
+  .row-desc { font-size: 0.76rem; color: var(--muted); margin-top: 3px; line-height: 1.38; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+  .chip {
+    background: var(--card-alt); border: 1px solid var(--border); color: var(--text);
+    padding: 7px 11px; border-radius: 10px; font-size: 0.79rem; font-weight: 600;
+    cursor: pointer; transition: 0.15s;
+  }
+  .chip.active { background: var(--accent-soft); border-color: var(--accent); color: #93c5fd; }
+  .chip.active-purple { background: var(--purple-soft); border-color: var(--purple); color: #e9d5ff; }
+
+  .game-list {
+    max-height: 220px; overflow-y: auto; margin-top: 8px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 11px; padding: 6px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .game-item {
+    display: flex; align-items: center; gap: 10px; padding: 7px 9px; border-radius: 9px;
+    cursor: pointer; transition: 0.15s;
+  }
+  .game-item:hover { background: rgba(255,255,255,0.04); }
+  .game-item input { width: 17px; height: 17px; accent-color: var(--green); flex-shrink: 0; }
+  .game-meta { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+  .game-title { font-size: 0.84rem; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .game-pkg { font-size: 0.7rem; color: var(--muted); font-family: ui-monospace, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .picker-trigger {
+    width: 100%; margin-top: 8px; padding: 9px 12px; border-radius: 10px;
+    border: 1px dashed rgba(59,130,246,0.55); background: var(--accent-soft);
+    color: #93c5fd; font-size: 0.81rem; font-weight: 700; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 6px; transition: 0.15s;
+  }
+  .picker-trigger:hover { background: rgba(59,130,246,0.22); }
+  .target-box {
+    margin-top: 12px; padding: 12px; border-radius: 12px;
+    background: rgba(15,23,42,0.55); border: 1px solid rgba(59,130,246,0.3);
+  }
+  .target-row { display: flex; gap: 8px; margin-top: 8px; align-items: stretch; }
+  .target-row select { flex: 1; margin-top: 0; min-width: 0; }
+  .pick-btn {
+    padding: 0 12px; border-radius: 10px; border: 1px solid rgba(59,130,246,0.55);
+    background: var(--accent-soft); color: #93c5fd; font-size: 0.79rem;
+    font-weight: 700; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+  }
+
+  /* Visual App Picker Modal */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(2,6,23,0.78); backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center; z-index: 120; padding: 14px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    width: 100%; max-width: 520px; max-height: 84vh; display: flex; flex-direction: column;
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    box-shadow: 0 18px 48px rgba(0,0,0,0.55); overflow: hidden;
+  }
+  .modal-head {
+    padding: 13px 15px; border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .modal-title { font-size: 0.95rem; font-weight: 700; margin: 0; }
+  .modal-close {
+    background: var(--card-alt); border: 1px solid var(--border); color: var(--text);
+    border-radius: 9px; padding: 5px 10px; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+  }
+  .modal-tools { padding: 10px 15px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+  .modal-search {
+    width: 100%; background: var(--card-alt); color: var(--text); border: 1px solid var(--border);
+    border-radius: 10px; padding: 9px 11px; font-size: 0.84rem; outline: none;
+  }
+  .modal-search:focus { border-color: var(--accent); }
+  .modal-tabs { display: flex; gap: 6px; align-items: center; }
+  .modal-tab {
+    flex: 1; padding: 7px 10px; border-radius: 9px; border: 1px solid var(--border);
+    background: var(--card-alt); color: var(--muted); font-size: 0.77rem; font-weight: 700; cursor: pointer;
+  }
+  .modal-tab.active { background: var(--accent-soft); border-color: var(--accent); color: #93c5fd; }
+  .modal-list { overflow-y: auto; padding: 10px 15px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .app-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 9px 11px; border-radius: 11px; background: var(--card-alt);
+    border: 1px solid var(--border); cursor: pointer; transition: 0.15s; text-align: left; width: 100%;
+  }
+  .app-row:hover { border-color: rgba(59,130,246,0.5); }
+  .app-row.selected { background: rgba(34,197,94,0.12); border-color: rgba(34,197,94,0.5); }
+  .app-pill {
+    font-size: 0.65rem; font-weight: 700; padding: 2px 6px; border-radius: 999px;
+    background: var(--purple-soft); color: #d8b4fe; margin-left: 6px; vertical-align: middle;
+  }
+  .app-check {
+    width: 22px; height: 22px; border-radius: 7px; border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center; font-size: 0.82rem;
+    font-weight: 800; color: transparent; flex-shrink: 0;
+  }
+  .app-row.selected .app-check { background: var(--green); border-color: var(--green); color: #052e16; }
+  .modal-foot {
+    padding: 10px 15px; border-top: 1px solid var(--border);
+    display: flex; justify-content: flex-end; gap: 8px;
+  }
+  .modal-done {
+    background: var(--accent); color: #fff; border: none; border-radius: 10px;
+    padding: 8px 16px; font-size: 0.82rem; font-weight: 700; cursor: pointer;
+  }
+
+  .profile-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .p-card {
+    background: var(--card-alt); border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px 12px; cursor: pointer; text-align: left; color: var(--text);
+  }
+  .p-card.active { background: var(--accent-soft); border-color: var(--accent); }
+  .p-card .pname { font-size: 0.86rem; font-weight: 700; }
+  .p-card .pdesc { font-size: 0.73rem; color: var(--muted); margin-top: 3px; }
+
+  select.full {
+    width: 100%; background: var(--card-alt); border: 1px solid var(--border);
+    color: var(--text); padding: 9px 11px; border-radius: 10px; font-size: 0.83rem;
+    margin-top: 6px; outline: none;
+  }
+  .action-btn {
+    width: 100%; margin-top: 10px; padding: 10px 14px; border-radius: 11px;
+    border: 1px solid var(--border); background: var(--card-alt); color: var(--text);
+    font-size: 0.83rem; font-weight: 600; cursor: pointer;
+  }
+  .action-btn:disabled { opacity: 0.5; }
+
+  .core-grid { display: grid; grid-template-columns: 1fr; gap: 7px; margin-top: 10px; }
+  .core-item {
+    background: var(--card-alt); border: 1px solid var(--border); border-radius: 10px;
+    padding: 9px 11px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .core-name { font-size: 0.81rem; font-weight: 700; }
+  .core-desc { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+  .ok-tag { color: var(--green); font-size: 0.72rem; font-weight: 700; white-space: nowrap; }
+  .err-tag { color: var(--red); font-size: 0.72rem; font-weight: 700; white-space: nowrap; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%) translateY(80px);
+    background: #1e293b; color: #f8fafc; border: 1px solid #334155;
+    padding: 10px 16px; border-radius: 12px; font-size: 0.83rem; font-weight: 600;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.45); transition: 0.25s; z-index: 99;
+    max-width: 90vw; text-align: center;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .banner-warn {
+    background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.4);
+    color: #fca5a5; padding: 10px 12px; border-radius: 12px; font-size: 0.82rem;
+    margin-bottom: 14px; display: none;
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="brand">
+      <h1>SM-X610 GSI Toolkit</h1>
+      <p id="subTitle">Galaxy Tab S9 FE+ Control Panel • v1.2.0</p>
+    </div>
+    <div class="head-actions">
+      <select id="langSel" class="lang-select" onchange="changeLang(this.value)">
+        <option value="auto">🌐 Auto</option>
+        <option value="tr">🇹🇷 Türkçe</option>
+        <option value="en">🇬🇧 English</option>
+        <option value="ru">🇷🇺 Русский</option>
+        <option value="zh">🇨🇳 中文</option>
+        <option value="es">🇪🇸 Español</option>
+        <option value="pt">🇧🇷 Português</option>
+        <option value="id">🇮🇩 Indonesia</option>
+        <option value="de">🇩🇪 Deutsch</option>
+      </select>
+      <button class="refresh-btn" id="btnRefresh" onclick="loadStatus(true)">↻ Refresh</button>
+    </div>
+  </header>
+
+  <div id="warnBox" class="banner-warn"></div>
+
+  <div class="telemetry">
+    <div class="pill"><span class="dot blue"></span><span data-i="t_screen">Screen</span><strong id="tHz">-- Hz</strong></div>
+    <div class="pill"><span class="dot"></span><span data-i="t_gpu">GPU</span><strong id="tGpu">-- MHz</strong></div>
+    <div class="pill"><span class="dot amber"></span><span data-i="t_temp">CPU / Bat</span><strong id="tTemp">--°C / --°C</strong></div>
+    <div class="pill"><span class="dot" id="tBatDot"></span><span data-i="t_bat">Battery</span><strong id="tBat">--%</strong></div>
+  </div>
+
+  <div class="grid">
+    <!-- LEFT COLUMN: GAME MODE -->
+    <div class="col">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title" data-i="gm_title">🎮 Game Mode</h2>
+            <p class="card-sub" data-i="gm_sub">Boosts FPS, reduces heating, and fixes touch drops while gaming.</p>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span id="gameBadge" class="badge">OFF</span>
+            <label class="switch">
+              <input type="checkbox" id="swGame" onchange="toggleGame(this.checked)">
+              <span class="slider green"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Auto vs Manual Selector -->
+        <div class="seg">
+          <button class="seg-btn" id="btnManual" onclick="setAutoMode(0)" data-i="gm_manual">✋ Manual Mode</button>
+          <button class="seg-btn" id="btnAuto" onclick="setAutoMode(1)" data-i="gm_auto">⚡ Auto Mode</button>
+        </div>
+        <div class="row-desc" id="modeDesc" style="margin:-4px 0 12px;"></div>
+
+        <!-- Auto Multi-Game Checklist -->
+        <div id="autoBox" class="hidden" style="margin-bottom:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div class="row-label" data-i="gm_auto_list_lbl">Auto-Launch Games</div>
+            <span id="watcherBadge" class="badge">--</span>
+          </div>
+          <div class="row-desc" data-i="gm_auto_list_desc">Check the games you want Game Mode to turn on automatically when opened.</div>
+          <div id="autoGameList" class="game-list"></div>
+          <button class="picker-trigger" onclick="openAppPicker('auto')" data-i="pick_apps_auto">📱 Pick from Installed Apps</button>
+        </div>
+
+        <!-- Resolution Downscale -->
+        <div style="margin-bottom:12px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.06);">
+          <div class="row-label" data-i="gm_res_lbl">Game Resolution Scaling</div>
+          <div class="row-desc" data-i="gm_res_desc">Slightly lowers render resolution inside games so teamfights stay smooth without black bars or distortion.</div>
+          <div class="row-desc" id="resHint" style="color:#93c5fd;font-weight:600;margin-top:4px;"></div>
+          <div class="chips" id="downscaleChips">
+            <button class="chip" data-val="disable" onclick="setCfg('GAME_DOWNSCALE','disable')" data-i="off">Off</button>
+            <button class="chip" data-val="0.85" onclick="setCfg('GAME_DOWNSCALE','0.85')">0.85×</button>
+            <button class="chip" data-val="0.80" onclick="setCfg('GAME_DOWNSCALE','0.80')">0.80×</button>
+            <button class="chip" data-val="0.75" onclick="setCfg('GAME_DOWNSCALE','0.75')">0.75×</button>
+            <button class="chip" data-val="0.70" onclick="setCfg('GAME_DOWNSCALE','0.70')">0.70×</button>
+            <button class="chip" data-val="0.65" onclick="setCfg('GAME_DOWNSCALE','0.65')">0.65×</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <div class="row-label" data-i="gm_hz_lbl">Screen Refresh Rate in Games</div>
+            <div class="row-desc" data-i="gm_hz_desc">Use 60 Hz for 60 FPS games so frames look steady without micro-stutter. Returns to 90 Hz when you exit.</div>
+          </div>
+          <div class="chips" style="margin-top:0;flex-shrink:0;">
+            <button class="chip" id="hz60" onclick="setCfg('GAME_HZ','60')">60 Hz</button>
+            <button class="chip" id="hz90" onclick="setCfg('GAME_HZ','90')">90 Hz</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <div class="row-label" data-i="gm_usb_lbl">Pause USB Charging While Gaming</div>
+            <div class="row-desc" data-i="gm_usb_desc">Stops battery heat and prevents draining your phone when using USB internet. Keep OFF if you want to charge while playing.</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="swStopUsb" onchange="setCfg('GAME_STOP_USB_CHARGE', this.checked?'1':'0')">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="row">
+          <div>
+            <div class="row-label" data-i="gm_touch_lbl">Fix Edge Touch & Corner Deadzone</div>
+            <div class="row-desc" data-i="gm_touch_desc">Turns off the tablet's edge palm blocker so your thumb joystick never lets go near the corners.</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="swTouchFix" onchange="setCfg('GAME_TOUCH_FIX', this.checked?'1':'0')">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="row">
+          <div>
+            <div class="row-label" data-i="gm_glove_lbl">Extra Touch Sensitivity (Screen Protector)</div>
+            <div class="row-desc" data-i="gm_glove_desc">Turn ON only if you have a thick glass protector and light taps miss. Keep OFF on a bare screen.</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="swTouchGlove" onchange="setCfg('GAME_TOUCH_GLOVE', this.checked?'1':'0')">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="row">
+          <div>
+            <div class="row-label" data-i="gm_cpu_lbl">CPU & Memory Speed Boost</div>
+            <div class="row-desc" data-i="gm_cpu_desc">Makes the processor react instantly during heavy action so FPS drops less in crowded fights.</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="swCpuMif" onchange="setCfg('GAME_CPU_MIF_BOOST', this.checked?'1':'0')">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="row">
+          <div>
+            <div class="row-label" data-i="gm_dolby_lbl">Auto Dolby Game Sound</div>
+            <div class="row-desc" data-i="gm_dolby_desc">Automatically switches Dolby Atmos to the Game profile when playing and restores your usual sound when done.</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="swDolbyAuto" onchange="setCfg('GAME_DOLBY_AUTO', this.checked?'1':'0')">
+            <span class="slider purple"></span>
+          </label>
+        </div>
+
+        <div class="row">
+          <div>
+            <div class="row-label" data-i="gm_toast_lbl">Show Pop-up Notification (Toast)</div>
+            <div class="row-desc" data-i="gm_toast_desc">Shows a short message at the bottom of the screen when Game Mode turns on or off.</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="swToast" onchange="setCfg('GAME_TOAST', this.checked?'1':'0')">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <!-- Target Game Picker right above AOT Compile -->
+        <div class="target-box" id="targetAotBox">
+          <div class="row-label" id="targetPkgLbl">🎯 Target Game</div>
+          <div class="row-desc" id="targetPkgDesc">Select the game to boost and pre-optimize.</div>
+          <div class="target-row">
+            <select id="selGamePkg" class="full" onchange="setCfg('GAME_PKG', this.value)"></select>
+            <button class="pick-btn" onclick="openAppPicker('manual')" data-i="pick_app_btn">📱 Pick App</button>
+          </div>
+          <button class="action-btn" id="btnAot" onclick="runAot()" data-i="gm_aot_btn">⚡ Pre-Optimize Selected Game (AOT Speed)</button>
+          <div class="row-desc" style="margin-top:6px;" data-i="gm_aot_desc">Compiles the game once for faster loading and smoother menus. Only needed after a game update.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN -->
+    <div class="col">
+      <!-- DOLBY ATMOS -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title" data-i="db_title">🔊 Dolby Atmos</h2>
+            <p class="card-sub" data-i="db_sub">Unlocks your tablet's real Samsung AKG surround sound & clearer, louder audio.</p>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span id="dolbyBadge" class="badge">OFF</span>
+            <label class="switch">
+              <input type="checkbox" id="swDolby" onchange="toggleDolby(this.checked)">
+              <span class="slider purple"></span>
+            </label>
+          </div>
+        </div>
+        <div class="chips" id="dolbyProfiles">
+          <button class="chip" data-p="0" onclick="setDolbyProfile(0)" data-i="db_p0">Dynamic</button>
+          <button class="chip" data-p="1" onclick="setDolbyProfile(1)" data-i="db_p1">Movie</button>
+          <button class="chip" data-p="2" onclick="setDolbyProfile(2)" data-i="db_p2">Music</button>
+          <button class="chip" data-p="3" onclick="setDolbyProfile(3)" data-i="db_p3">Voice</button>
+          <button class="chip" data-p="4" onclick="setDolbyProfile(4)" data-i="db_p4">Game</button>
+        </div>
+        <div class="row-desc" style="margin-top:8px;" data-i="db_hint">Dynamic adjusts automatically for any content. Movie widens surround sound; Voice boosts speech clarity.</div>
+      </div>
+
+      <!-- SMOOTHNESS -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title" data-i="sm_title">✨ Daily Animation Smoothness</h2>
+            <p class="card-sub" data-i="sm_sub">Fixes choppy swiping and recent-apps stutter in landscape mode.</p>
+          </div>
+          <span id="smoothBadge" class="badge on">max</span>
+        </div>
+        <div class="profile-grid" id="smoothGrid">
+          <button class="p-card" data-s="max" onclick="setSmooth('max')">
+            <div class="pname">Max (949 MHz)</div>
+            <div class="pdesc" data-i="sm_max">Smoothest swipes & animations</div>
+          </button>
+          <button class="p-card" data-s="balanced" onclick="setSmooth('balanced')">
+            <div class="pname">Balanced (845 MHz)</div>
+            <div class="pdesc" data-i="sm_bal">Smooth & slightly cooler</div>
+          </button>
+          <button class="p-card" data-s="eco" onclick="setSmooth('eco')">
+            <div class="pname">Eco (754 MHz)</div>
+            <div class="pdesc" data-i="sm_eco">Better daily battery life</div>
+          </button>
+          <button class="p-card" data-s="stock" onclick="setSmooth('stock')">
+            <div class="pname">Stock</div>
+            <div class="pdesc" data-i="sm_stk">Default system behavior</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- EXTRA TOOLS & ALWAYS-ON CORE FIXES -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title" data-i="ex_title">🛠️ Extra Tools & Core GSI Fixes</h2>
+            <p class="card-sub" data-i="ex_sub">Essential tablet fixes run automatically every time you turn on the tablet.</p>
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <div class="row-label" data-i="ttl_lbl">Hotspot Data Limit Bypass (TTL 65)</div>
+            <div class="row-desc" data-i="ttl_desc">Helps when your mobile carrier slows down hotspot sharing from your phone to this tablet.</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="swTtl" onchange="toggleTtl(this.checked)">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="core-grid">
+          <div class="core-item">
+            <div><div class="core-name" data-i="c_boot_n">Bootloop & Black Screen Fix</div><div class="core-desc" data-i="c_boot_d">Fast startup with boot animation and no Wi-Fi crash on boot</div></div>
+            <span id="cBoot" class="ok-tag">--</span>
+          </div>
+          <div class="core-item">
+            <div><div class="core-name" data-i="c_sbwc_n">Video Freeze Fix (TikTok / HEVC)</div><div class="core-desc" data-i="c_sbwc_d">Stops videos from looping/freezing while audio keeps playing</div></div>
+            <span id="cSbwc" class="ok-tag">--</span>
+          </div>
+          <div class="core-item">
+            <div><div class="core-name" data-i="c_codec_n">Dolby Surround Audio Codecs</div><div class="core-desc" data-i="c_codec_d">Enables AC-3, E-AC-3, Atmos & AC-4 sound in movies & streams</div></div>
+            <span id="cCodec" class="ok-tag">--</span>
+          </div>
+          <div class="core-item">
+            <div><div class="core-name" data-i="c_bright_n">Adaptive Auto-Brightness</div><div class="core-desc" data-i="c_bright_d">Restores automatic screen brightness sensor support on GSI</div></div>
+            <span id="cBright" class="ok-tag">--</span>
+          </div>
+          <div class="core-item">
+            <div><div class="core-name" data-i="c_vk_n">Battery Drain & RAM Balance</div><div class="core-desc" data-i="c_vk_d">Stops broken background service loops and reduces RAM lag</div></div>
+            <span id="cVk" class="ok-tag">--</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<!-- Visual App Picker Modal -->
+<div id="pickerOverlay" class="modal-bg" onclick="if(event.target===this) closeAppPicker()">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 class="modal-title" id="pickerTitle">Pick App</h3>
+      <button class="modal-close" onclick="closeAppPicker()">✕</button>
+    </div>
+    <div class="modal-tools">
+      <input type="text" id="pickerSearch" class="modal-search" oninput="renderPickerList()" placeholder="Search...">
+      <div class="modal-tabs">
+        <button class="modal-tab active" id="tabGames" onclick="setPickerFilter('games')" data-i="picker_tab_games">🎮 Games</button>
+        <button class="modal-tab" id="tabAll" onclick="setPickerFilter('all')" data-i="picker_tab_all">📱 All User Apps</button>
+        <button class="modal-close" onclick="loadInstalledApps(true)" title="Reload">↻</button>
+      </div>
+    </div>
+    <div id="pickerList" class="modal-list"></div>
+    <div class="modal-foot">
+      <button class="modal-done" onclick="closeAppPicker()" data-i="picker_done">Done</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const TOOLKIT = "/data/adb/modules/fawpie_smx610_toolkit/toolkit.sh";
+
+const I18N = {
+  en: {
+    sub: "Galaxy Tab S9 FE+ Control Panel • v1.2.0", refresh: "↻ Refresh",
+    t_screen: "Screen", t_gpu: "GPU", t_temp: "CPU / Bat", t_bat: "Battery",
+    on: "ACTIVE", off: "OFF", starting: "STARTING", watching: "WATCHING (0% CPU)", paused: "PAUSED",
+    usb_cut: "USB Charge Paused",
+    gm_title: "🎮 Game Mode", gm_sub: "Boosts FPS, lowers heat, and prevents touch drops while gaming.",
+    gm_manual: "✋ Manual Mode", gm_auto: "⚡ Auto Mode",
+    gm_manual_desc: "Zero background activity. Turn Game Mode on before launching your game (here or via KSU Action button), and turn it off when done.",
+    gm_auto_desc: "Event-driven (zero polling, 0% CPU). Automatically turns on the moment you tap a checked game and turns off 3s after you exit.",
+    gm_pkg_lbl: "🎯 Target Game (Manual Mode & Compile)", gm_pkg_desc: "Manual Game Mode and the Optimize (AOT) button below apply to this game. Tap Pick App to choose any installed app.",
+    gm_pkg_lbl_auto: "🎯 Game to Pre-Optimize (AOT)", gm_pkg_desc_auto: "The Optimize button below compiles whichever game is selected here.",
+    gm_auto_list_lbl: "Auto-Launch Games", gm_auto_list_desc: "Check the games you want Game Mode to activate automatically when opened.",
+    pick_apps_auto: "📱 Add Game / App from Installed List", pick_app_btn: "📱 Pick App",
+    picker_title_auto: "Add Games / Apps to Auto Mode", picker_title_manual: "Choose Target Game / App",
+    picker_search: "Search app or package name...", picker_tab_games: "🎮 Games", picker_tab_all: "📱 All User Apps",
+    picker_loading: "Loading installed apps...", picker_empty: "No matching apps found.", picker_done: "Done", game_tag: "Game",
+    gm_res_lbl: "Game Resolution Scaling", gm_res_desc: "Slightly lowers render resolution inside games so action scenes stay smooth with less heat — keeps full screen ratio.",
+    gm_hz_lbl: "Screen Refresh Rate in Games", gm_hz_desc: "Use 60 Hz for 60 FPS games so motion looks steady without micro-stutter. Automatically returns to 90 Hz when you exit.",
+    gm_usb_lbl: "Pause USB Charging While Gaming", gm_usb_desc: "Prevents charging heat and stops draining your phone when using USB tethering. Turn OFF if you want to charge while playing.",
+    gm_touch_lbl: "Fix Edge Touch & Corner Deadzone", gm_touch_desc: "Disables the tablet's edge palm filter so on-screen joysticks never let go near the corners.",
+    gm_glove_lbl: "Extra Touch Sensitivity (Screen Protector)", gm_glove_desc: "Turn ON only if you use a thick glass protector and light taps miss. Keep OFF on a bare screen.",
+    gm_cpu_lbl: "CPU & Memory Speed Boost", gm_cpu_desc: "Makes the chip react faster during heavy action so FPS drops less in crowded fights.",
+    gm_dolby_lbl: "Auto Dolby Game Sound", gm_dolby_desc: "Switches Dolby Atmos to the Game preset while playing and restores your usual preset when you exit.",
+    gm_toast_lbl: "Show Pop-up Notification (Toast)", gm_toast_desc: "Displays a brief message at the bottom of the screen whenever Game Mode turns on or off.",
+    gm_aot_btn: "⚡ Pre-Optimize Selected Game (AOT Speed)", gm_aot_desc: "Optimizes the game once for faster loading and smoother UI. Only needed again after a game update.",
+    db_title: "🔊 Dolby Atmos", db_sub: "Unlocks your tablet's native Samsung AKG surround sound for richer, clearer audio.",
+    db_p0: "Dynamic", db_p1: "Movie", db_p2: "Music", db_p3: "Voice", db_p4: "Game",
+    db_hint: "Dynamic adapts automatically to everything. Movie widens surround sound; Voice makes dialogue clearer.",
+    sm_title: "✨ Daily Animation Smoothness", sm_sub: "Fixes choppy swiping and recent-apps stutter when holding the tablet horizontally.",
+    sm_max: "Smoothest swipes & animations", sm_bal: "Smooth & slightly cooler", sm_eco: "Better daily battery life", sm_stk: "Default system behavior",
+    ex_title: "🛠️ Extra Tools & Core GSI Fixes", ex_sub: "Essential tablet fixes run automatically every time you boot.",
+    ttl_lbl: "Hotspot Data Limit Bypass (TTL 65)", ttl_desc: "Helps if your mobile carrier throttles hotspot internet shared from your phone to this tablet.",
+    c_boot_n: "Bootloop & Black Screen Fix", c_boot_d: "Fast startup with boot animation and no Wi-Fi crash on boot",
+    c_sbwc_n: "Video Freeze Fix (TikTok / HEVC)", c_sbwc_d: "Stops videos from freezing/looping while sound keeps playing",
+    c_codec_n: "Dolby Surround Audio Codecs", c_codec_d: "Enables AC-3, E-AC-3, Atmos & AC-4 audio in movies",
+    c_bright_n: "Adaptive Auto-Brightness", c_bright_d: "Restores automatic screen brightness sensor on GSI",
+    c_vk_n: "Battery Drain & RAM Balance", c_vk_d: "Stops broken background crash loops and reduces RAM lag",
+    res: {
+      "disable": "2560 × 1600 — Native resolution (0% GPU load reduction)",
+      "0.85": "2176 × 1360 — 28% less GPU load (barely visible difference)",
+      "0.80": "2048 × 1280 — 36% less GPU load (very sharp)",
+      "0.75": "1920 × 1200 — 44% less GPU load (Recommended balance)",
+      "0.70": "1792 × 1120 — 51% less GPU load (Best for heavy teamfights)",
+      "0.65": "1664 × 1040 — 58% less GPU load (Maximum FPS stability)"
+    },
+    saved: "Saved", updated: "Refreshed", compiling: "⏳ Optimizing...", done_aot: "Optimization complete!",
+    gm_on_t: "Game Mode ON", gm_off_t: "Game Mode OFF (90 Hz)"
+  },
+  tr: {
+    sub: "Galaxy Tab S9 FE+ Kontrol Paneli • v1.2.0", refresh: "↻ Yenile",
+    t_screen: "Ekran", t_gpu: "GPU", t_temp: "İşlemci / Pil", t_bat: "Pil",
+    on: "AKTİF", off: "KAPALI", starting: "BAŞLIYOR", watching: "İZLİYOR (%0 CPU)", paused: "BEKLEMEDE",
+    usb_cut: "USB Şarj Kesik",
+    gm_title: "🎮 Oyun Modu", gm_sub: "Oyunlarda FPS'i dengeler, ısınmayı azaltır ve dokunmatik kopmasını engeller.",
+    gm_manual: "✋ Manuel Mod", gm_auto: "⚡ Otomatik Mod",
+    gm_manual_desc: "Arka planda hiçbir şey çalışmaz (%0 pil). Oyuna girmeden buradan ya da KSU Action tuşundan aç, çıkınca kapat.",
+    gm_auto_desc: "Sürekli tarama yapmaz (%0 CPU). Aşağıda tiklediğin oyuna tıkladığın an otomatik açılır, oyundan çıkınca 3 sn içinde kapanır.",
+    gm_pkg_lbl: "🎯 Hedef Oyun (Manuel Mod & Derleme)", gm_pkg_desc: "Manuel Oyun Modu ve hemen alttaki Hızlandırma (AOT) aracı bu oyun için çalışır. Listede yoksa Uygulama Seç ile ekle.",
+    gm_pkg_lbl_auto: "🎯 Hızlandırılacak Hedef Oyun (AOT)", gm_pkg_desc_auto: "Alttaki derleme butonuna bastığında burada seçili olan oyun hızlandırılır.",
+    gm_auto_list_lbl: "Otomatik Açılacak Oyunlar", gm_auto_list_desc: "Hangi oyunlara tıkladığında Oyun Modu otomatik açılsın istiyorsan yanına tik koy.",
+    pick_apps_auto: "📱 Yüklü Uygulamalardan Seç / Ekle", pick_app_btn: "📱 Uygulama Seç",
+    picker_title_auto: "Otomatik Listeye Oyun / Uygulama Ekle", picker_title_manual: "Hedef Oyun / Uygulama Seç",
+    picker_search: "Uygulama veya paket adı ara...", picker_tab_games: "🎮 Oyunlar", picker_tab_all: "📱 Tüm Kullanıcı Uygulamaları",
+    picker_loading: "Yüklü uygulamalar getiriliyor...", picker_empty: "Eşleşen uygulama bulunamadı.", picker_done: "Tamam", game_tag: "Oyun",
+    gm_res_lbl: "Oyun Çözünürlüğü Ölçeği", gm_res_desc: "Sadece oyunun içinde çözünürlüğü hafifçe düşürerek takım savaşlarındaki kasmayı ve ısınmayı büyük ölçüde azaltır; ekran oranı bozulmaz.",
+    gm_hz_lbl: "Oyun Ekran Yenileme Hızı", gm_hz_desc: "60 FPS oyunlarda 60 Hz seçmek takılma hissini bitirir. Oyundan çıkınca ekran otomatik 90 Hz'e döner.",
+    gm_usb_lbl: "Oyunda USB Şarjını Kes", gm_usb_desc: "Kabloyla internet paylaşırken (USB Ethernet) pilin ısınmasını ve telefonun şarjının bitmesini önler. Oynarken şarj olsun istiyorsan kapalı bırak.",
+    gm_touch_lbl: "Köşe Dokunmatik & Ölü Bölge Düzeltmesi", gm_touch_desc: "Büyük ekranın kenarlarındaki yanlış dokunma engelini kapatır; joystick'i köşeye çekince karakter durmaz.",
+    gm_glove_lbl: "Yüksek Dokunma Hassasiyeti (Kırılmaz Cam)", gm_glove_desc: "Sadece kalın kırılmaz cam takılıysa ve hafif dokunuşları algılamıyorsa aç. Camsız ekranda kapalı bırak.",
+    gm_cpu_lbl: "İşlemci & Bellek Hızlandırma", gm_cpu_desc: "Kalabalık savaşlarda işlemcinin anında tam güce çıkmasını sağlayarak ani FPS düşüşlerini azaltır.",
+    gm_dolby_lbl: "Oyunda Otomatik Dolby Oyun Sesi", gm_dolby_desc: "Dolby Atmos açıksa oyuna girince otomatik 'Oyun' ses moduna geçer, çıkınca eski ses moduna döner.",
+    gm_toast_lbl: "Ekranda Bilgilendirme Balonu (Toast)", gm_toast_desc: "Oyun Modu açılıp kapandığında ekranın altında kısa bildirim yazısı gösterir.",
+    gm_aot_btn: "⚡ Seçili Oyunu Önceden Hızlandır (AOT Speed)", gm_aot_desc: "Oyunu bir kez derleyerek daha hızlı açılmasını ve menülerin akıcı olmasını sağlar. Sadece oyun güncellenince tekrar yapabilirsin.",
+    db_title: "🔊 Dolby Atmos", db_sub: "Tabletin gerçek Samsung AKG surround ses motorunu açar; sesi daha dolgun, net ve yüksek yapar.",
+    db_p0: "Dinamik", db_p1: "Film", db_p2: "Müzik", db_p3: "Ses", db_p4: "Oyun",
+    db_hint: "Dinamik her içeriğe göre otomatik ayarlar. Film sinema derinliği verir; Ses konuşmaları netleştirir.",
+    sm_title: "✨ Günlük Ekran Akıcılığı", sm_sub: "Tableti yatay kullanırken son uygulamalar ve menülerdeki takılmaları giderir.",
+    sm_max: "En akıcı ve pürüzsüz geçişler", sm_bal: "Akıcı ve biraz daha serin", sm_eco: "Daha uzun günlük pil ömrü", sm_stk: "Sistemin varsayılan hâli",
+    ex_title: "🛠️ Ek Araçlar & Çekirdek Fixler", ex_sub: "Kritik GSI düzeltmeleri tablet her açıldığında otomatik çalışır.",
+    ttl_lbl: "İnternet Paylaşım Kısıtını Aş (TTL 65)", ttl_desc: "Telefonun internetini tablete paylaştığında operatör hız/kota kısıtlaması uyguluyorsa bunu aç.",
+    c_boot_n: "Bootloop & Siyah Ekran Düzeltmesi", c_boot_d: "Hızlı açılış, anında boot animasyonu ve Wi-Fi çökme koruması",
+    c_sbwc_n: "Video Donma Düzeltmesi (TikTok / HEVC)", c_sbwc_d: "Ses devam ederken videonun takılıp aynı kareyi tekrar etmesini bitirir",
+    c_codec_n: "Dolby Surround Ses Kodekleri", c_codec_d: "Film ve dizilerde AC-3, E-AC-3, Atmos ve AC-4 sesleri açar",
+    c_bright_n: "Otomatik Parlaklık Sensörü", c_bright_d: "GSI üzerinde ortam ışığına göre otomatik parlaklığı çalıştırır",
+    c_vk_n: "Pil Tüketimi & RAM Dengesi", c_vk_d: "Arka planda çöken bozuk servisi durdurur, RAM takılmasını azaltır",
+    res: {
+      "disable": "2560 × 1600 — Doğal çözünürlük (%0 GPU rahatlama)",
+      "0.85": "2176 × 1360 — %28 daha az GPU yükü (neredeyse fark edilmez)",
+      "0.80": "2048 × 1280 — %36 daha az GPU yükü (çok net)",
+      "0.75": "1920 × 1200 — %44 daha az GPU yükü (Önerilen en iyi denge)",
+      "0.70": "1792 × 1120 — %51 daha az GPU yükü (Yoğun savaşlar için süper)",
+      "0.65": "1664 × 1040 — %58 daha az GPU yükü (Maksimum sabit FPS)"
+    },
+    saved: "Kaydedildi", updated: "Güncellendi", compiling: "⏳ Hızlandırılıyor...", done_aot: "Oyun derlemesi tamamlandı!",
+    gm_on_t: "Oyun Modu AÇIK", gm_off_t: "Oyun Modu KAPALI (90 Hz)"
+  },
+  ru: {
+    sub: "Панель управления Galaxy Tab S9 FE+ • v1.2.0", refresh: "↻ Обновить",
+    t_screen: "Экран", t_gpu: "GPU", t_temp: "ЦП / Бат", t_bat: "Батарея",
+    on: "АКТИВЕН", off: "ВЫКЛ", starting: "ЗАПУСК", watching: "ОЖИДАНИЕ (0% ЦП)", paused: "ПАУЗА",
+    usb_cut: "Зарядка USB откл.",
+    gm_title: "🎮 Игровой режим", gm_sub: "Стабильный FPS, меньше нагрева и без обрывов касания в играх.",
+    gm_manual: "✋ Вручную", gm_auto: "⚡ Авто-режим",
+    gm_manual_desc: "Ноль фоновой нагрузки. Включайте перед игрой здесь или кнопкой Action в KSU.",
+    gm_auto_desc: "Событийный режим (без опроса, 0% ЦП). Включается сам при запуске выбранных игр и отключается через 3 сек после выхода.",
+    gm_pkg_lbl: "🎯 Целевая игра (Вручную и AOT)", gm_pkg_desc: "Ручной игровой режим и кнопка ускорения (AOT) ниже работают для этой игры. Нажмите «Выбрать», чтобы добавить любое приложение.",
+    gm_pkg_lbl_auto: "🎯 Игра для ускорения (AOT)", gm_pkg_desc_auto: "Кнопка ниже скомпилирует выбранную здесь игру.",
+    gm_auto_list_lbl: "Игры для автозапуска", gm_auto_list_desc: "Отметьте игры, при открытии которых Игровой режим должен включаться сам.",
+    pick_apps_auto: "📱 Выбрать из установленных приложений", pick_app_btn: "📱 Выбрать",
+    picker_title_auto: "Добавить в авто-режим", picker_title_manual: "Выбрать целевую игру / приложение",
+    picker_search: "Поиск приложения...", picker_tab_games: "🎮 Игры", picker_tab_all: "📱 Все приложения",
+    picker_loading: "Загрузка приложений...", picker_empty: "Ничего не найдено.", picker_done: "Готово", game_tag: "Игра",
+    gm_res_lbl: "Масштаб разрешения в играх", gm_res_desc: "Слегка снижает разрешение рендера в играх — убирает просадки FPS и нагрев без искажения экрана.",
+    gm_hz_lbl: "Частота экрана в играх", gm_hz_desc: "60 Гц идеально подходит для игр в 60 FPS (без микрорывков). После выхода вернётся 90 Гц.",
+    gm_usb_lbl: "Отключить зарядку по USB в игре", gm_usb_desc: "Убирает нагрев и не разряжает телефон при USB-модеме. Выключите, если хотите заряжать планшет во время игры.",
+    gm_touch_lbl: "Убрать мёртвые зоны по краям", gm_touch_desc: "Отключает защиту краёв экрана, чтобы джойстик в углу никогда не срывался.",
+    gm_glove_lbl: "Повышенная чувствительность (стекло)", gm_glove_desc: "Включайте только при толстом защитном стекле. Без стекла лучше выключить.",
+    gm_cpu_lbl: "Ускорение процессора и памяти", gm_cpu_desc: "Мгновенный отклик процессора в тяжёлых сценах для ровного FPS.",
+    gm_dolby_lbl: "Авто-профиль Dolby «Игра»", gm_dolby_desc: "Включает игровой звук Dolby Atmos в игре и возвращает обычный после выхода.",
+    gm_toast_lbl: "Всплывающее уведомление (Toast)", gm_toast_desc: "Показывает короткую подсказку внизу экрана при включении и выключении.",
+    gm_aot_btn: "⚡ Ускорить выбранную игру (AOT Speed)", gm_aot_desc: "Один раз компилирует игру для быстрого запуска. Повторяйте только после обновления игры.",
+    db_title: "🔊 Dolby Atmos", db_sub: "Включает родной объёмный звук Samsung AKG — громче и чище.",
+    db_p0: "Динамический", db_p1: "Кино", db_p2: "Музыка", db_p3: "Голос", db_p4: "Игра",
+    db_hint: "Динамический подстраивается сам; Кино усиливает объём; Голос делает речь чётче.",
+    sm_title: "✨ Плавность интерфейса", sm_sub: "Убирает подтормаживания анимаций в горизонтальном режиме.",
+    sm_max: "Максимальная плавность", sm_bal: "Плавно и чуть холоднее", sm_eco: "Экономия батареи", sm_stk: "По умолчанию",
+    ex_title: "🛠️ Инструменты и базовые фиксы", ex_sub: "Критические исправления GSI применяются автоматически при загрузке.",
+    ttl_lbl: "Обход лимита раздачи (TTL 65)", ttl_desc: "Помогает, если оператор ограничивает раздачу интернета с телефона на планшет.",
+    c_boot_n: "Фикс бутлупа и чёрного экрана", c_boot_d: "Быстрый запуск с анимацией и без зависания Wi-Fi",
+    c_sbwc_n: "Фикс зависания видео (TikTok / HEVC)", c_sbwc_d: "Убирает зацикливание картинки при воспроизведении видео",
+    c_codec_n: "Аудиокодеки Dolby", c_codec_d: "Включает AC-3, E-AC-3, Atmos и AC-4 в фильмах",
+    c_bright_n: "Автояркость экрана", c_bright_d: "Восстанавливает работу датчика освещённости в GSI",
+    c_vk_n: "Оптимизация батареи и ОЗУ", c_vk_d: "Останавливает фоновый сбой и снижает лаги памяти",
+    res: { "disable":"2560 × 1600 — Родное (0%)","0.85":"2176 × 1360 — -28% нагрузка GPU","0.80":"2048 × 1280 — -36% нагрузка GPU","0.75":"1920 × 1200 — -44% нагрузка GPU (Рекомендуется)","0.70":"1792 × 1120 — -51% нагрузка GPU","0.65":"1664 × 1040 — -58% нагрузка GPU" },
+    saved: "Сохранено", updated: "Обновлено", compiling: "⏳ Оптимизация...", done_aot: "Готово!",
+    gm_on_t: "Игровой режим ВКЛ", gm_off_t: "Игровой режим ВЫКЛ (90 Гц)"
+  },
+  zh: {
+    sub: "Galaxy Tab S9 FE+ 控制面板 • v1.2.0", refresh: "↻ 刷新",
+    t_screen: "屏幕", t_gpu: "GPU", t_temp: "处理器/电池", t_bat: "电池",
+    on: "已开启", off: "已关闭", starting: "启动中", watching: "监听中 (0% CPU)", paused: "已暂停",
+    usb_cut: "已暂停USB充电",
+    gm_title: "🎮 游戏模式", gm_sub: "稳定游戏帧率、降低发热，并修复边缘断触问题。",
+    gm_manual: "✋ 手动模式", gm_auto: "⚡ 自动模式",
+    gm_manual_desc: "零后台占用。进游戏前在此或点击 KSU Action 按钮开启，退出后关闭。",
+    gm_auto_desc: "事件触发（无轮询、0% CPU）。打开勾选的游戏自动开启，退出 3 秒后自动恢复。",
+    gm_pkg_lbl: "🎯 目标游戏（手动模式与编译）", gm_pkg_desc: "手动游戏模式及下方的 AOT 预编译均作用于此游戏。点击「选择应用」可添加任意已装应用。",
+    gm_pkg_lbl_auto: "🎯 预编译目标游戏 (AOT)", gm_pkg_desc_auto: "下方编译按钮将优化此处选中的游戏。",
+    gm_auto_list_lbl: "自动开启游戏列表", gm_auto_list_desc: "勾选打开时希望自动启用游戏模式的游戏。",
+    pick_apps_auto: "📱 从已安装应用中添加", pick_app_btn: "📱 选择应用",
+    picker_title_auto: "添加自动模式游戏 / 应用", picker_title_manual: "选择目标游戏 / 应用",
+    picker_search: "搜索应用名称或包名...", picker_tab_games: "🎮 游戏", picker_tab_all: "📱 全部用户应用",
+    picker_loading: "正在读取应用列表...", picker_empty: "未找到匹配应用。", picker_done: "完成", game_tag: "游戏",
+    gm_res_lbl: "游戏分辨率缩放", gm_res_desc: "适度降低游戏内渲染分辨率，大幅减轻团战掉帧和发热，保持满屏比例。",
+    gm_hz_lbl: "游戏刷新率", gm_hz_desc: "60 帧游戏选 60 Hz 画面更跟手无抖动，退出后自动恢复 90 Hz。",
+    gm_usb_lbl: "游戏时暂停 USB 充电", gm_usb_desc: "保留 USB 共享网络，同时防止发热和消耗手机电量。如需边玩边充请关闭。",
+    gm_touch_lbl: "修复边缘防误触断触", gm_touch_desc: "关闭边缘死区拦截，避免角落拉摇杆时角色突然停下。",
+    gm_glove_lbl: "高触控灵敏度（钢化膜）", gm_glove_desc: "仅在贴厚钢化膜且轻触不灵时开启，裸屏建议关闭。",
+    gm_cpu_lbl: "CPU 与内存加速", gm_cpu_desc: "团战时更快提升性能频率，减少帧率波动。",
+    gm_dolby_lbl: "自动切换杜比游戏音效", gm_dolby_desc: "游戏时自动切换为杜比游戏模式，退出后恢复原音效。",
+    gm_toast_lbl: "显示底部提示 (Toast)", gm_toast_desc: "游戏模式开启或关闭时在屏幕底部显示简短提示。",
+    gm_aot_btn: "⚡ 预编译优化所选游戏 (AOT Speed)", gm_aot_desc: "编译一次即可加快加载和界面流畅度，仅游戏更新后再点。",
+    db_title: "🔊 杜比全景声 (Dolby Atmos)", db_sub: "启用原生三星 AKG 硬件杜比音效，声音更响亮清晰。",
+    db_p0: "动态", db_p1: "电影", db_p2: "音乐", db_p3: "语音", db_p4: "游戏",
+    db_hint: "动态模式自动适配各类内容；电影增强环绕感；语音让人声更清晰。",
+    sm_title: "✨ 日常动画流畅度", sm_sub: "修复横屏滑动和多任务切换卡顿。",
+    sm_max: "最丝滑流畅", sm_bal: "流畅且更凉快", sm_eco: "更省电", sm_stk: "系统默认",
+    ex_title: "🛠️ 实用工具与核心修复", ex_sub: "关键 GSI 系统修复会在每次开机时自动生效。",
+    ttl_lbl: "热点限速绕过 (TTL 65)", ttl_desc: "手机共享网络给平板被运营商限速时可开启此项。",
+    c_boot_n: "开机循环与黑屏修复", c_boot_d: "快速开机显示动画，避免开机 Wi-Fi 死机",
+    c_sbwc_n: "视频卡顿修复 (TikTok / HEVC)", c_sbwc_d: "修复画面卡住重复但声音继续播放的问题",
+    c_codec_n: "杜比音频解码器", c_codec_d: "解锁影视 AC-3 / E-AC-3 / Atmos / AC-4 解码",
+    c_bright_n: "自动亮度传感器", c_bright_d: "恢复 GSI 环境光自动调节亮度",
+    c_vk_n: "耗电与内存优化", c_vk_d: "停止后台崩溃循环并优化内存调度",
+    res: { "disable":"2560 × 1600 — 原生分辨率","0.85":"2176 × 1360 — GPU 负载 -28%","0.80":"2048 × 1280 — GPU 负载 -36%","0.75":"1920 × 1200 — GPU 负载 -44% (推荐)","0.70":"1792 × 1120 — GPU 负载 -51%","0.65":"1664 × 1040 — GPU 负载 -58%" },
+    saved: "已保存", updated: "已刷新", compiling: "⏳ 优化中...", done_aot: "优化完成！",
+    gm_on_t: "游戏模式已开启", gm_off_t: "游戏模式已关闭 (90 Hz)"
+  },
+  es: {
+    sub: "Panel de control Galaxy Tab S9 FE+ • v1.2.0", refresh: "↻ Actualizar",
+    t_screen: "Pantalla", t_gpu: "GPU", t_temp: "CPU / Bat", t_bat: "Batería",
+    on: "ACTIVO", off: "APAGADO", starting: "INICIANDO", watching: "VIGILANDO (0% CPU)", paused: "PAUSADO",
+    usb_cut: "Carga USB pausada",
+    gm_title: "🎮 Modo Juego", gm_sub: "Mejora los FPS, reduce el calor y evita cortes táctiles al jugar.",
+    gm_manual: "✋ Modo Manual", gm_auto: "⚡ Modo Automático",
+    gm_manual_desc: "Cero consumo en segundo plano. Actívalo antes de jugar aquí o con el botón Action.",
+    gm_auto_desc: "Basado en eventos (0% CPU). Se activa solo al abrir los juegos marcados y se apaga 3s al salir.",
+    gm_pkg_lbl: "🎯 Juego objetivo (Manual y Compilar)", gm_pkg_desc: "El Modo Manual y el botón Optimizar (AOT) de abajo se aplican a este juego. Pulsa Elegir app para añadir cualquier app.",
+    gm_pkg_lbl_auto: "🎯 Juego para optimizar (AOT)", gm_pkg_desc_auto: "El botón de abajo compilará el juego seleccionado aquí.",
+    gm_auto_list_lbl: "Juegos automáticos", gm_auto_list_desc: "Marca los juegos donde el Modo Juego debe activarse automáticamente.",
+    pick_apps_auto: "📱 Elegir de apps instaladas", pick_app_btn: "📱 Elegir app",
+    picker_title_auto: "Añadir juegos / apps al Modo Auto", picker_title_manual: "Elegir juego / app objetivo",
+    picker_search: "Buscar app o paquete...", picker_tab_games: "🎮 Juegos", picker_tab_all: "📱 Todas las apps",
+    picker_loading: "Cargando apps...", picker_empty: "No se encontraron apps.", picker_done: "Listo", game_tag: "Juego",
+    gm_res_lbl: "Escala de resolución", gm_res_desc: "Reduce un poco la resolución dentro del juego para evitar caídas de FPS y calor sin deformar la pantalla.",
+    gm_hz_lbl: "Tasa de refresco en juegos", gm_hz_desc: "Usa 60 Hz en juegos de 60 FPS para evitar tirones. Al salir vuelve a 90 Hz.",
+    gm_usb_lbl: "Pausar carga USB al jugar", gm_usb_desc: "Evita el calor de carga y no gasta la batería del teléfono al usar internet por USB. Desactívalo si deseas cargar.",
+    gm_touch_lbl: "Arreglar toques en bordes y esquinas", gm_touch_desc: "Desactiva el bloqueo de bordes para que el joystick nunca se suelte en las esquinas.",
+    gm_glove_lbl: "Sensibilidad táctil extra (Cristal)", gm_glove_desc: "Actívalo solo si usas protector de vidrio grueso. Déjalo apagado sin cristal.",
+    gm_cpu_lbl: "Impulso de CPU y memoria", gm_cpu_desc: "Respuesta más rápida del procesador en momentos intensos.",
+    gm_dolby_lbl: "Sonido Dolby Juego automático", gm_dolby_desc: "Cambia Dolby Atmos al perfil Juego al jugar y restaura tu perfil al salir.",
+    gm_toast_lbl: "Mostrar aviso emergente (Toast)", gm_toast_desc: "Muestra un mensaje breve abajo al activar o desactivar el Modo Juego.",
+    gm_aot_btn: "⚡ Optimizar juego seleccionado (AOT Speed)", gm_aot_desc: "Compila el juego una vez para cargas más rápidas. Solo repítelo tras actualizar el juego.",
+    db_title: "🔊 Dolby Atmos", db_sub: "Activa el sonido envolvente nativo Samsung AKG: más potente y claro.",
+    db_p0: "Dinámico", db_p1: "Película", db_p2: "Música", db_p3: "Voz", db_p4: "Juego",
+    db_hint: "Dinámico se adapta a todo; Película amplía el sonido; Voz aclara diálogos.",
+    sm_title: "✨ Fluidez diaria", sm_sub: "Elimina tirones en animaciones al usar la tablet en horizontal.",
+    sm_max: "Máxima fluidez", sm_bal: "Fluido y más fresco", sm_eco: "Mejor batería diaria", sm_stk: "Valores de fábrica",
+    ex_title: "🛠️ Herramientas y parches base", ex_sub: "Los parches críticos de GSI funcionan automáticamente en cada inicio.",
+    ttl_lbl: "Saltar límite de hotspot (TTL 65)", ttl_desc: "Útil si tu operadora reduce la velocidad al compartir datos desde el móvil.",
+    c_boot_n: "Fix de bootloop y pantalla negra", c_boot_d: "Inicio rápido con animación y sin bloqueos de Wi-Fi",
+    c_sbwc_n: "Fix de video congelado (TikTok/HEVC)", c_sbwc_d: "Evita que el video se congele mientras el audio sigue",
+    c_codec_n: "Códecs Dolby Surround", c_codec_d: "Habilita audio AC-3, E-AC-3, Atmos y AC-4",
+    c_bright_n: "Brillo automático", c_bright_d: "Restaura el sensor de brillo automático en GSI",
+    c_vk_n: "Ahorro de batería y RAM", c_vk_d: "Detiene bucles en segundo plano y mejora la RAM",
+    res: { "disable":"2560 × 1600 — Nativa (0%)","0.85":"2176 × 1360 — -28% carga GPU","0.80":"2048 × 1280 — -36% carga GPU","0.75":"1920 × 1200 — -44% carga GPU (Recomendado)","0.70":"1792 × 1120 — -51% carga GPU","0.65":"1664 × 1040 — -58% carga GPU" },
+    saved: "Guardado", updated: "Actualizado", compiling: "⏳ Optimizando...", done_aot: "¡Optimización lista!",
+    gm_on_t: "Modo Juego ACTIVADO", gm_off_t: "Modo Juego APAGADO (90 Hz)"
+  },
+  pt: {
+    sub: "Painel de controle Galaxy Tab S9 FE+ • v1.2.0", refresh: "↻ Atualizar",
+    t_screen: "Tela", t_gpu: "GPU", t_temp: "CPU / Bat", t_bat: "Bateria",
+    on: "ATIVO", off: "DESLIGADO", starting: "INICIANDO", watching: "OBSERVANDO (0% CPU)", paused: "PAUSADO",
+    usb_cut: "Carga USB pausada",
+    gm_title: "🎮 Modo Jogo", gm_sub: "Mantém o FPS estável, reduz calor e corrige falhas de toque.",
+    gm_manual: "✋ Modo Manual", gm_auto: "⚡ Modo Automático",
+    gm_manual_desc: "Zero uso em segundo plano. Ative antes de jogar aqui ou pelo botão Action.",
+    gm_auto_desc: "Por eventos (0% CPU). Ativa sozinho ao abrir os jogos marcados e desliga 3s ao sair.",
+    gm_pkg_lbl: "🎯 Jogo alvo (Manual e Compilar)", gm_pkg_desc: "O Modo Manual e o botão Otimizar (AOT) abaixo agem sobre este jogo. Toque em Escolher app para adicionar qualquer app.",
+    gm_pkg_lbl_auto: "🎯 Jogo para otimizar (AOT)", gm_pkg_desc_auto: "O botão abaixo compila o jogo selecionado aqui.",
+    gm_auto_list_lbl: "Jogos automáticos", gm_auto_list_desc: "Marque os jogos para ativar o Modo Jogo automaticamente ao abrir.",
+    pick_apps_auto: "📱 Escolher nos apps instalados", pick_app_btn: "📱 Escolher app",
+    picker_title_auto: "Adicionar jogos / apps ao Modo Auto", picker_title_manual: "Escolher jogo / app alvo",
+    picker_search: "Buscar app ou pacote...", picker_tab_games: "🎮 Jogos", picker_tab_all: "📱 Todos os apps",
+    picker_loading: "Carregando apps...", picker_empty: "Nenhum app encontrado.", picker_done: "Concluir", game_tag: "Jogo",
+    gm_res_lbl: "Escala de resolução", gm_res_desc: "Reduz levemente a resolução nos jogos para evitar quedas de FPS e calor mantendo a tela cheia.",
+    gm_hz_lbl: "Taxa de atualização no jogo", gm_hz_desc: "60 Hz em jogos de 60 FPS elimina engasgos visuais. Volta para 90 Hz ao sair.",
+    gm_usb_lbl: "Pausar carga USB no jogo", gm_usb_desc: "Evita aquecimento e não drena o celular ao usar internet USB. Desligue se quiser carregar jogando.",
+    gm_touch_lbl: "Corrigir toque nos cantos", gm_touch_desc: "Desativa o bloqueio das bordas para o analógico nunca soltar nos cantos.",
+    gm_glove_lbl: "Sensibilidade extra (Película de vidro)", gm_glove_desc: "Ative apenas com película grossa. Sem película, deixe desligado.",
+    gm_cpu_lbl: "Turbo de CPU e memória", gm_cpu_desc: "Resposta instantânea em lutas intensas para menos queda de FPS.",
+    gm_dolby_lbl: "Dolby Jogo automático", gm_dolby_desc: "Muda o Dolby Atmos para Jogo automaticamente e restaura ao sair.",
+    gm_toast_lbl: "Mostrar aviso flutuante (Toast)", gm_toast_desc: "Mostra uma mensagem curta na tela ao ativar ou desativar o Modo Jogo.",
+    gm_aot_btn: "⚡ Otimizar jogo selecionado (AOT Speed)", gm_aot_desc: "Compila o jogo uma vez para abrir mais rápido. Repita só após atualizar o jogo.",
+    db_title: "🔊 Dolby Atmos", db_sub: "Ativa o som surround nativo Samsung AKG, mais alto e limpo.",
+    db_p0: "Dinâmico", db_p1: "Filme", db_p2: "Música", db_p3: "Voz", db_p4: "Jogo",
+    db_hint: "Dinâmico ajusta tudo automaticamente; Filme amplia o som; Voz melhora falas.",
+    sm_title: "✨ Fluidez diária", sm_sub: "Corrige travadinhas nas animações ao usar o tablet na horizontal.",
+    sm_max: "Mais fluido possível", sm_bal: "Fluido e mais frio", sm_eco: "Mais bateria no dia", sm_stk: "Padrão do sistema",
+    ex_title: "🛠️ Ferramentas e correções base", ex_sub: "Correções essenciais de GSI rodam automaticamente em cada inicialização.",
+    ttl_lbl: "Liberar roteador/hotspot (TTL 65)", ttl_desc: "Ajuda se a operadora limita a velocidade ao compartilhar internet do celular.",
+    c_boot_n: "Correção de bootloop e tela preta", c_boot_d: "Inicialização rápida com animação e sem travar Wi-Fi",
+    c_sbwc_n: "Correção de vídeo travando (TikTok)", c_sbwc_d: "Impede vídeos de travar enquanto o áudio continua",
+    c_codec_n: "Codecs Dolby Surround", c_codec_d: "Libera áudio AC-3, E-AC-3, Atmos e AC-4",
+    c_bright_n: "Brilho automático", c_bright_d: "Restaura o sensor de brilho automático na GSI",
+    c_vk_n: "Bateria e equilíbrio de RAM", c_vk_d: "Para loops em segundo plano e reduz engasgos",
+    res: { "disable":"2560 × 1600 — Nativa (0%)","0.85":"2176 × 1360 — -28% GPU","0.80":"2048 × 1280 — -36% GPU","0.75":"1920 × 1200 — -44% GPU (Recomendado)","0.70":"1792 × 1120 — -51% GPU","0.65":"1664 × 1040 — -58% GPU" },
+    saved: "Salvo", updated: "Atualizado", compiling: "⏳ Otimizando...", done_aot: "Otimização concluída!",
+    gm_on_t: "Modo Jogo ATIVO", gm_off_t: "Modo Jogo DESLIGADO (90 Hz)"
+  },
+  id: {
+    sub: "Panel Kontrol Galaxy Tab S9 FE+ • v1.2.0", refresh: "↻ Muat Ulang",
+    t_screen: "Layar", t_gpu: "GPU", t_temp: "CPU / Bat", t_bat: "Baterai",
+    on: "AKTIF", off: "MATI", starting: "MEMULAI", watching: "SIAGA (0% CPU)", paused: "JEDA",
+    usb_cut: "Cas USB Dijeda",
+    gm_title: "🎮 Mode Game", gm_sub: "Menjaga FPS stabil, mengurangi panas, dan memperbaiki sentuhan di pojok.",
+    gm_manual: "✋ Mode Manual", gm_auto: "⚡ Mode Otomatis",
+    gm_manual_desc: "0% beban latar belakang. Nyalakan sebelum main di sini atau lewat tombol Action KSU.",
+    gm_auto_desc: "Berbasis event (0% CPU). Otomatis aktif saat membuka game yang dicentang dan mati 3 detik setelah keluar.",
+    gm_pkg_lbl: "🎯 Game Target (Manual & Optimasi)", gm_pkg_desc: "Mode Manual dan tombol Optimalkan (AOT) di bawah berlaku untuk game ini. Tekan Pilih App untuk menambah aplikasi lain.",
+    gm_pkg_lbl_auto: "🎯 Game untuk Dioptimalkan (AOT)", gm_pkg_desc_auto: "Tombol di bawah akan mengompilasi game yang dipilih di sini.",
+    gm_auto_list_lbl: "Daftar Game Otomatis", gm_auto_list_desc: "Centang game agar Mode Game menyala otomatis saat dibuka.",
+    pick_apps_auto: "📱 Pilih dari Aplikasi Terpasang", pick_app_btn: "📱 Pilih App",
+    picker_title_auto: "Tambah Game / App ke Mode Otomatis", picker_title_manual: "Pilih Game / App Target",
+    picker_search: "Cari nama aplikasi atau paket...", picker_tab_games: "🎮 Game", picker_tab_all: "📱 Semua Aplikasi",
+    picker_loading: "Memuat aplikasi...", picker_empty: "Aplikasi tidak ditemukan.", picker_done: "Selesai", game_tag: "Game",
+    gm_res_lbl: "Skala Resolusi Game", gm_res_desc: "Menurunkan resolusi render sedikit agar war/teamfight tetap mulus dan adem tanpa potong layar.",
+    gm_hz_lbl: "Refresh Rate Layar Game", gm_hz_desc: "Pakai 60 Hz untuk game 60 FPS agar tidak patah-patah. Kembali ke 90 Hz saat keluar.",
+    gm_usb_lbl: "Jeda Cas USB Saat Main", gm_usb_desc: "Mencegah panas dan tidak menguras baterai HP saat tethering USB. Matikan jika ingin tetap mengecas.",
+    gm_touch_lbl: "Perbaiki Sentuhan Pojok & Tepi", gm_touch_desc: "Mematikan blokir tepi layar agar analog/joystick di pojok tidak pernah lepas.",
+    gm_glove_lbl: "Sensitivitas Ekstra (Tempered Glass)", gm_glove_desc: "Nyalakan hanya jika pakai kaca tebal. Tanpa kaca, biarkan mati.",
+    gm_cpu_lbl: "Boost CPU & Memori", gm_cpu_desc: "Respons prosesor lebih cepat saat ramai agar FPS tidak turun.",
+    gm_dolby_lbl: "Dolby Game Otomatis", gm_dolby_desc: "Otomatis pindah ke profil Dolby Game saat main dan kembali saat keluar.",
+    gm_toast_lbl: "Tampilkan Notifikasi Toast", gm_toast_desc: "Menampilkan pesan singkat di bawah layar saat Mode Game aktif/mati.",
+    gm_aot_btn: "⚡ Optimalkan Game Terpilih (AOT Speed)", gm_aot_desc: "Kompilasi sekali agar loading lebih cepat. Ulangi hanya setelah update game.",
+    db_title: "🔊 Dolby Atmos", db_sub: "Mengaktifkan audio surround asli Samsung AKG — lebih jernih dan kencang.",
+    db_p0: "Dinamis", db_p1: "Film", db_p2: "Musik", db_p3: "Suara", db_p4: "Game",
+    db_hint: "Dinamis menyesuaikan otomatis; Film memperluas efek surround; Suara memperjelas dialog.",
+    sm_title: "✨ Kehalusan Animasi Harian", sm_sub: "Memperbaiki animasi patah-patah saat tablet dipakai mendatar (landscape).",
+    sm_max: "Paling mulus", sm_bal: "Mulus & lebih adem", sm_eco: "Baterai lebih awet", sm_stk: "Bawaan sistem",
+    ex_title: "🛠️ Alat Tambahan & Perbaikan Inti", ex_sub: "Perbaikan penting GSI berjalan otomatis setiap tablet menyala.",
+    ttl_lbl: "Bypass Batas Hotspot (TTL 65)", ttl_desc: "Membantu jika operator membatasi kecepatan tethering dari HP ke tablet.",
+    c_boot_n: "Fix Bootloop & Layar Hitam", c_boot_d: "Boot cepat dengan animasi tanpa crash Wi-Fi",
+    c_sbwc_n: "Fix Video Macet (TikTok / HEVC)", c_sbwc_d: "Menghentikan video macet saat suara tetap berjalan",
+    c_codec_n: "Codec Audio Dolby Surround", c_codec_d: "Mengaktifkan audio AC-3, E-AC-3, Atmos & AC-4",
+    c_bright_n: "Kecerahan Otomatis", c_bright_d: "Mengembalikan sensor kecerahan otomatis di GSI",
+    c_vk_n: "Hemat Baterai & RAM", c_vk_d: "Menghentikan layanan error di latar belakang",
+    res: { "disable":"2560 × 1600 — Asli (0%)","0.85":"2176 × 1360 — Beban GPU -28%","0.80":"2048 × 1280 — Beban GPU -36%","0.75":"1920 × 1200 — Beban GPU -44% (Disarankan)","0.70":"1792 × 1120 — Beban GPU -51%","0.65":"1664 × 1040 — Beban GPU -58%" },
+    saved: "Tersimpan", updated: "Diperbarui", compiling: "⏳ Mengoptimalkan...", done_aot: "Optimasi selesai!",
+    gm_on_t: "Mode Game AKTIF", gm_off_t: "Mode Game MATI (90 Hz)"
+  },
+  de: {
+    sub: "Galaxy Tab S9 FE+ Kontrollzentrum • v1.2.0", refresh: "↻ Aktualisieren",
+    t_screen: "Display", t_gpu: "GPU", t_temp: "CPU / Akku", t_bat: "Akku",
+    on: "AKTIV", off: "AUS", starting: "STARTET", watching: "BEREIT (0% CPU)", paused: "PAUSIERT",
+    usb_cut: "USB-Laden pausiert",
+    gm_title: "🎮 Spielmodus", gm_sub: "Stabilere FPS, weniger Wärme und keine Touch-Aussetzer beim Spielen.",
+    gm_manual: "✋ Manuell", gm_auto: "⚡ Automatisch",
+    gm_manual_desc: "Null Hintergrundlast. Vor dem Spiel hier oder über die KSU-Action-Taste einschalten.",
+    gm_auto_desc: "Ereignisgesteuert (0% CPU). Schaltet sich beim Öffnen markierter Spiele selbst ein und 3s nach dem Beenden wieder aus.",
+    gm_pkg_lbl: "🎯 Zielspiel (Manuell & Optimieren)", gm_pkg_desc: "Der manuelle Spielmodus und die AOT-Optimierung unten gelten für dieses Spiel. Tippe auf App wählen für beliebige Apps.",
+    gm_pkg_lbl_auto: "🎯 Spiel voroptimieren (AOT)", gm_pkg_desc_auto: "Der Button unten kompiliert das hier ausgewählte Spiel.",
+    gm_auto_list_lbl: "Spiele für Autostart", gm_auto_list_desc: "Wähle Spiele aus, bei denen der Spielmodus automatisch starten soll.",
+    pick_apps_auto: "📱 Aus installierten Apps wählen", pick_app_btn: "📱 App wählen",
+    picker_title_auto: "Spiele / Apps zum Autostart hinzufügen", picker_title_manual: "Zielspiel / App auswählen",
+    picker_search: "App oder Paketname suchen...", picker_tab_games: "🎮 Spiele", picker_tab_all: "📱 Alle Nutzer-Apps",
+    picker_loading: "Lade installierte Apps...", picker_empty: "Keine passenden Apps gefunden.", picker_done: "Fertig", game_tag: "Spiel",
+    gm_res_lbl: "Spielauflösung skalieren", gm_res_desc: "Senkt die interne Auflösung leicht für flüssigere Kämpfe und weniger Hitze bei vollem Seitenverhältnis.",
+    gm_hz_lbl: "Bildwiederholrate im Spiel", gm_hz_desc: "60 Hz verhindert Mikroruckler bei 60-FPS-Spielen. Nach dem Beenden wieder 90 Hz.",
+    gm_usb_lbl: "USB-Laden beim Spielen pausieren", gm_usb_desc: "Verhindert Ladewärme und schont den Handyakku bei USB-Tethering. Aus lassen zum Laden.",
+    gm_touch_lbl: "Rand-Touch & Ecken-Fix", gm_touch_desc: "Deaktiviert den Rand-Fehlberührungsschutz, damit der Joystick in Ecken nie abreißt.",
+    gm_glove_lbl: "Erhöhte Empfindlichkeit (Panzerglas)", gm_glove_desc: "Nur bei dickem Panzerglas aktivieren. Ohne Glas aus lassen.",
+    gm_cpu_lbl: "CPU- & Speicher-Boost", gm_cpu_desc: "Schnellere Reaktion in intensiven Szenen für stabilere FPS.",
+    gm_dolby_lbl: "Automatisches Dolby-Spielprofil", gm_dolby_desc: "Wechselt im Spiel zu Dolby 'Spiel' und danach zurück zum gewohnten Profil.",
+    gm_toast_lbl: "Pop-up-Hinweis anzeigen (Toast)", gm_toast_desc: "Zeigt unten kurz an, wenn der Spielmodus ein- oder ausgeschaltet wird.",
+    gm_aot_btn: "⚡ Ausgewähltes Spiel voroptimieren (AOT)", gm_aot_desc: "Kompiliert das Spiel einmal für schnellere Ladezeiten. Nur nach Updates wiederholen.",
+    db_title: "🔊 Dolby Atmos", db_sub: "Aktiviert den originalen Samsung AKG Surround-Sound — lauter und klarer.",
+    db_p0: "Dynamisch", db_p1: "Film", db_p2: "Musik", db_p3: "Sprache", db_p4: "Spiel",
+    db_hint: "Dynamisch passt sich allem an; Film erweitert Raumklang; Sprache betont Stimmen.",
+    sm_title: "✨ Alltags-Flüssigkeit", sm_sub: "Behebt ruckelige Animationen im Querformat.",
+    sm_max: "Maximal flüssig", sm_bal: "Flüssig & kühler", sm_eco: "Mehr Akkulaufzeit", sm_stk: "Systemstandard",
+    ex_title: "🛠️ Extras & Basis-GSI-Fixes", ex_sub: "Wichtige Tablet-Korrekturen laufen bei jedem Start automatisch.",
+    ttl_lbl: "Hotspot-Drossel umgehen (TTL 65)", ttl_desc: "Hilft, falls der Mobilfunkanbieter Hotspot-Daten vom Handy drosselt.",
+    c_boot_n: "Bootloop- & Schwarzbild-Fix", c_boot_d: "Schneller Start mit Animation und ohne Wi-Fi-Absturz",
+    c_sbwc_n: "Video-Freeze-Fix (TikTok / HEVC)", c_sbwc_d: "Verhindert eingefrorene Videos bei weiterlaufendem Ton",
+    c_codec_n: "Dolby Surround Audio-Codecs", c_codec_d: "Aktiviert AC-3, E-AC-3, Atmos & AC-4 für Filme",
+    c_bright_n: "Adaptive Helligkeit", c_bright_d: "Stellt den automatischen Helligkeitssensor wieder her",
+    c_vk_n: "Akku- & RAM-Optimierung", c_vk_d: "Stoppt fehlerhafte Hintergrund-Loops und reduziert RAM-Lag",
+    res: { "disable":"2560 × 1600 — Nativ (0%)","0.85":"2176 × 1360 — -28% GPU-Last","0.80":"2048 × 1280 — -36% GPU-Last","0.75":"1920 × 1200 — -44% GPU-Last (Empfohlen)","0.70":"1792 × 1120 — -51% GPU-Last","0.65":"1664 × 1040 — -58% GPU-Last" },
+    saved: "Gespeichert", updated: "Aktualisiert", compiling: "⏳ Optimiere...", done_aot: "Optimierung fertig!",
+    gm_on_t: "Spielmodus AKTIV", gm_off_t: "Spielmodus AUS (90 Hz)"
+  }
+};
+
+let curData = null;
+let activeLang = "en";
+let toastTimer = null;
+let installedApps = [];
+let appsLoaded = false;
+let appsLoading = false;
+let appLabelMap = {};
+let pickerMode = "auto";
+let pickerFilter = "games";
+
+function getAppLabel(pkg) {
+  return appLabelMap[pkg] || pkg;
+}
+
+function resolveLang(pref, sysLang) {
+  let code = pref && pref !== "auto" ? pref : (sysLang || (navigator.language || "en").slice(0,2).toLowerCase());
+  if (code === "in") code = "id";
+  return I18N[code] ? code : "en";
+}
+
+function T(k) {
+  return (I18N[activeLang] && I18N[activeLang][k]) || I18N.en[k] || k;
+}
+
+function applyI18n() {
+  document.documentElement.lang = activeLang;
+  document.getElementById("subTitle").textContent = T("sub");
+  document.getElementById("btnRefresh").textContent = T("refresh");
+  document.querySelectorAll("[data-i]").forEach(el => {
+    const key = el.getAttribute("data-i");
+    if (key) el.textContent = T(key);
+  });
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2500);
+}
+
+function ksuExec(cmd) {
+  return new Promise((resolve, reject) => {
+    if (typeof window.ksu === "undefined" || typeof window.ksu.exec !== "function") {
+      reject(new Error("KernelSU WebUI bridge not found. Open from KernelSU Next."));
+      return;
+    }
+    const cb = "ksu_cb_" + Date.now() + "_" + Math.floor(Math.random() * 100000);
+    window[cb] = (errno, stdout, stderr) => {
+      delete window[cb];
+      resolve({ errno, stdout: stdout || "", stderr: stderr || "" });
+    };
+    try { window.ksu.exec(cmd, "{}", cb); } catch (e) { delete window[cb]; reject(e); }
+  });
+}
+
+function setCoreTag(id, ok, customText) {
+  const el = document.getElementById(id);
+  el.textContent = customText || (ok ? T("on") : T("off"));
+  el.className = ok ? "ok-tag" : "err-tag";
+}
+
+function renderStatus(d) {
+  curData = d;
+  activeLang = resolveLang(d.ui_lang, d.sys_lang);
+  document.getElementById("langSel").value = d.ui_lang || "auto";
+  applyI18n();
+
+  document.getElementById("tHz").textContent = d.refresh_hz + " Hz";
+  document.getElementById("tGpu").textContent = (d.gpu_mhz > 0 ? d.gpu_mhz + " MHz" : "Stock");
+  document.getElementById("tTemp").textContent = d.temp_ap + "°C / " + d.temp_bat + "°C";
+  const batTxt = d.batt_cap + "% (" + (d.slate_mode == 1 ? T("usb_cut") : d.batt_status) + ")";
+  document.getElementById("tBat").textContent = batTxt;
+  document.getElementById("tBatDot").className = "dot " + (d.slate_mode == 1 ? "amber" : "");
+
+  // Game Mode State
+  const gOn = d.game_state === "on";
+  document.getElementById("swGame").checked = gOn;
+  const gb = document.getElementById("gameBadge");
+  gb.textContent = gOn ? T("on") : T("off");
+  gb.className = "badge " + (gOn ? "game" : "");
+
+  // Auto vs Manual UI
+  const isAuto = d.game_auto_mode == 1;
+  document.getElementById("btnManual").classList.toggle("active", !isAuto);
+  document.getElementById("btnAuto").classList.toggle("active", isAuto);
+  document.getElementById("modeDesc").textContent = isAuto ? T("gm_auto_desc") : T("gm_manual_desc");
+  document.getElementById("autoBox").classList.toggle("hidden", !isAuto);
+
+  document.getElementById("targetPkgLbl").textContent = isAuto ? T("gm_pkg_lbl_auto") : T("gm_pkg_lbl");
+  document.getElementById("targetPkgDesc").textContent = isAuto ? T("gm_pkg_desc_auto") : T("gm_pkg_desc");
+
+  const wb = document.getElementById("watcherBadge");
+  wb.textContent = d.watcher_running == 1 ? T("watching") : T("paused");
+  wb.className = "badge " + (d.watcher_running == 1 ? "on" : "");
+
+  // Game dropdown (Target Game right above AOT Compile)
+  const games = d.games || [d.game_pkg];
+  const sel = document.getElementById("selGamePkg");
+  sel.innerHTML = "";
+  games.forEach(pkg => {
+    const opt = document.createElement("option");
+    opt.value = pkg;
+    const lbl = getAppLabel(pkg);
+    opt.textContent = lbl !== pkg ? (lbl + " (" + pkg + ")") : pkg;
+    if (pkg === d.game_pkg) opt.selected = true;
+    sel.appendChild(opt);
+  });
+
+  // Update AOT button text to clearly show selected game
+  const aotBtn = document.getElementById("btnAot");
+  if (!aotBtn.disabled) {
+    const selLbl = getAppLabel(d.game_pkg);
+    aotBtn.textContent = T("gm_aot_btn") + (selLbl ? " • " + selLbl : "");
+  }
+
+  // Auto multi-game checklist with human-readable app labels
+  const selectedSet = new Set((d.game_auto_list || "").split(",").filter(Boolean));
+  const listEl = document.getElementById("autoGameList");
+  listEl.innerHTML = "";
+  games.forEach(pkg => {
+    const lbl = document.createElement("label");
+    lbl.className = "game-item";
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = selectedSet.has(pkg);
+    cb.onchange = () => toggleAutoGamePkg(pkg, cb.checked);
+    const meta = document.createElement("div");
+    meta.className = "game-meta";
+    const title = document.createElement("div");
+    title.className = "game-title";
+    title.textContent = getAppLabel(pkg);
+    const sub = document.createElement("div");
+    sub.className = "game-pkg";
+    sub.textContent = pkg;
+    meta.appendChild(title); meta.appendChild(sub);
+    lbl.appendChild(cb); lbl.appendChild(meta);
+    listEl.appendChild(lbl);
+  });
+
+  // Downscale chips & localized hint
+  document.querySelectorAll("#downscaleChips .chip").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.val === String(d.game_downscale));
+  });
+  const resDict = (I18N[activeLang] && I18N[activeLang].res) || I18N.en.res;
+  document.getElementById("resHint").textContent = resDict[d.game_downscale] || "";
+
+  document.getElementById("hz60").classList.toggle("active", String(d.game_hz) === "60");
+  document.getElementById("hz90").classList.toggle("active", String(d.game_hz) === "90");
+
+  document.getElementById("swStopUsb").checked = d.game_stop_usb == 1;
+  document.getElementById("swTouchFix").checked = d.game_touch_fix == 1;
+  document.getElementById("swTouchGlove").checked = d.game_touch_glove == 1;
+  document.getElementById("swCpuMif").checked = d.game_cpu_mif == 1;
+  document.getElementById("swDolbyAuto").checked = d.game_dolby_auto == 1;
+  document.getElementById("swToast").checked = d.game_toast == 1;
+
+  // Dolby Atmos
+  const dOn = d.dolby_enabled == 1;
+  document.getElementById("swDolby").checked = dOn;
+  const db = document.getElementById("dolbyBadge");
+  db.textContent = dOn ? (d.dolby_running == 1 ? T("db_p" + d.dolby_profile) : T("starting")) : T("off");
+  db.className = "badge " + (dOn ? "dolby" : "");
+  document.querySelectorAll("#dolbyProfiles .chip").forEach(btn => {
+    btn.classList.toggle("active-purple", dOn && Number(btn.dataset.p) === Number(d.dolby_profile));
+  });
+
+  // Smoothness
+  document.getElementById("smoothBadge").textContent = d.smoothness;
+  document.querySelectorAll("#smoothGrid .p-card").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.s === d.smoothness);
+  });
+
+  // TTL
+  document.getElementById("swTtl").checked = d.ttl_enabled == 1;
+
+  // Core
+  setCoreTag("cBoot", d.core.bootfix == 1);
+  setCoreTag("cSbwc", d.core.sbwc == 1);
+  setCoreTag("cCodec", d.core.codecs == 1);
+  setCoreTag("cBright", d.core.autobright == 1);
+  setCoreTag("cVk", d.core.vaultkeeper == 1 && d.swappiness <= 65 && d.swappiness > 0);
+}
+
+async function loadStatus(notify) {
+  try {
+    const res = await ksuExec(`sh "${TOOLKIT}" status`);
+    if (res.errno !== 0 || !res.stdout.trim()) throw new Error(res.stderr || "Status read failed");
+    const data = JSON.parse(res.stdout.trim().split("\n").pop());
+    document.getElementById("warnBox").style.display = "none";
+    renderStatus(data);
+    if (notify) showToast(T("updated"));
+  } catch (e) {
+    const wb = document.getElementById("warnBox");
+    wb.textContent = "Error: " + e.message;
+    wb.style.display = "block";
+  }
+}
+
+async function changeLang(val) {
+  await ksuExec(`sh "${TOOLKIT}" set_config UI_LANG "${val}"`);
+  await loadStatus(false);
+  showToast(T("saved"));
+}
+
+async function setAutoMode(val) {
+  await ksuExec(`sh "${TOOLKIT}" auto_mode ${val}`);
+  setTimeout(() => loadStatus(false), 300);
+  showToast(T("saved"));
+}
+
+async function toggleAutoGamePkg(pkg, checked) {
+  const cur = new Set((curData && curData.game_auto_list ? curData.game_auto_list : "").split(",").filter(Boolean));
+  if (checked) cur.add(pkg); else cur.delete(pkg);
+  const next = Array.from(cur).join(",");
+  await ksuExec(`sh "${TOOLKIT}" set_config GAME_AUTO_LIST "${next}"`);
+  await loadStatus(false);
+  showToast(T("saved"));
+}
+
+async function ensureCustomList(pkg) {
+  const cur = new Set((curData && curData.game_custom_list ? curData.game_custom_list : "").split(",").filter(Boolean));
+  if (!cur.has(pkg)) {
+    cur.add(pkg);
+    await ksuExec(`sh "${TOOLKIT}" set_config GAME_CUSTOM_LIST "${Array.from(cur).join(",")}"`);
+  }
+}
+
+async function loadInstalledApps(force) {
+  if (appsLoading) return;
+  if (appsLoaded && !force) return;
+  appsLoading = true;
+  if (document.getElementById("pickerOverlay").classList.contains("open")) {
+    document.getElementById("pickerList").innerHTML = `<div class="row-desc" style="text-align:center;padding:20px;">${T("picker_loading")}</div>`;
+  }
+  try {
+    const res = await ksuExec(`sh "${TOOLKIT}" list_apps`);
+    if (res.errno === 0 && res.stdout.trim()) {
+      const line = res.stdout.trim().split("\n").pop();
+      const arr = JSON.parse(line);
+      if (Array.isArray(arr)) {
+        installedApps = arr;
+        appLabelMap = {};
+        arr.forEach(a => { if (a.pkg && a.label) appLabelMap[a.pkg] = a.label; });
+        appsLoaded = true;
+        if (curData) renderStatus(curData);
+      }
+    }
+  } catch (e) {}
+  appsLoading = false;
+  if (document.getElementById("pickerOverlay").classList.contains("open")) {
+    renderPickerList();
+  }
+}
+
+function openAppPicker(mode) {
+  pickerMode = mode;
+  pickerFilter = "all";
+  document.getElementById("pickerTitle").textContent = mode === "auto" ? T("picker_title_auto") : T("picker_title_manual");
+  document.getElementById("pickerSearch").placeholder = T("picker_search");
+  document.getElementById("pickerSearch").value = "";
+  document.getElementById("tabGames").classList.toggle("active", pickerFilter === "games");
+  document.getElementById("tabAll").classList.toggle("active", pickerFilter === "all");
+  document.getElementById("pickerOverlay").classList.add("open");
+  if (!appsLoaded) {
+    loadInstalledApps(false);
+  } else {
+    renderPickerList();
+  }
+}
+
+function closeAppPicker() {
+  document.getElementById("pickerOverlay").classList.remove("open");
+}
+
+function setPickerFilter(f) {
+  pickerFilter = f;
+  document.getElementById("tabGames").classList.toggle("active", f === "games");
+  document.getElementById("tabAll").classList.toggle("active", f === "all");
+  renderPickerList();
+}
+
+function renderPickerList() {
+  const listEl = document.getElementById("pickerList");
+  if (appsLoading && !appsLoaded) {
+    listEl.innerHTML = `<div class="row-desc" style="text-align:center;padding:20px;">${T("picker_loading")}</div>`;
+    return;
+  }
+  const q = (document.getElementById("pickerSearch").value || "").trim().toLowerCase();
+  const autoSet = new Set((curData && curData.game_auto_list ? curData.game_auto_list : "").split(",").filter(Boolean));
+  const curPkg = curData ? curData.game_pkg : "";
+
+  const filtered = installedApps.filter(a => {
+    if (pickerFilter === "games" && !a.game) return false;
+    if (!q) return true;
+    return (a.label && a.label.toLowerCase().includes(q)) || (a.pkg && a.pkg.toLowerCase().includes(q));
+  });
+
+  if (!filtered.length) {
+    listEl.innerHTML = `<div class="row-desc" style="text-align:center;padding:20px;">${T("picker_empty")}</div>`;
+    return;
+  }
+
+  listEl.innerHTML = "";
+  filtered.forEach(a => {
+    const isSel = pickerMode === "auto" ? autoSet.has(a.pkg) : (a.pkg === curPkg);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "app-row" + (isSel ? " selected" : "");
+    btn.onclick = () => selectPickerApp(a);
+
+    const meta = document.createElement("div");
+    meta.className = "game-meta";
+    const title = document.createElement("div");
+    title.className = "game-title";
+    title.textContent = a.label || a.pkg;
+    if (a.game) {
+      const pill = document.createElement("span");
+      pill.className = "app-pill";
+      pill.textContent = "🎮 " + T("game_tag");
+      title.appendChild(pill);
+    }
+    const pkg = document.createElement("div");
+    pkg.className = "game-pkg";
+    pkg.textContent = a.pkg;
+    meta.appendChild(title); meta.appendChild(pkg);
+
+    const chk = document.createElement("div");
+    chk.className = "app-check";
+    chk.textContent = "✓";
+
+    btn.appendChild(meta); btn.appendChild(chk);
+    listEl.appendChild(btn);
+  });
+}
+
+async function selectPickerApp(app) {
+  if (pickerMode === "auto") {
+    const cur = new Set((curData && curData.game_auto_list ? curData.game_auto_list : "").split(",").filter(Boolean));
+    const nextChecked = !cur.has(app.pkg);
+    if (nextChecked && !app.game) await ensureCustomList(app.pkg);
+    await toggleAutoGamePkg(app.pkg, nextChecked);
+    renderPickerList();
+  } else {
+    if (!app.game) await ensureCustomList(app.pkg);
+    await setCfg("GAME_PKG", app.pkg);
+    closeAppPicker();
+  }
+}
+
+async function toggleGame(on) {
+  await ksuExec(`sh "${TOOLKIT}" game ${on ? "on" : "off"}`);
+  await loadStatus(false);
+  showToast(on ? T("gm_on_t") : T("gm_off_t"));
+}
+
+async function setCfg(key, val) {
+  await ksuExec(`sh "${TOOLKIT}" set_config "${key}" "${val}"`);
+  await loadStatus(false);
+  showToast(T("saved"));
+}
+
+async function toggleDolby(on) {
+  await ksuExec(`sh "${TOOLKIT}" dolby ${on ? "on" : "off"}`);
+  setTimeout(() => loadStatus(false), 450);
+  showToast(T("saved"));
+}
+
+async function setDolbyProfile(p) {
+  await ksuExec(`sh "${TOOLKIT}" dolby on`);
+  await ksuExec(`sh "${TOOLKIT}" dolby profile ${p}`);
+  setTimeout(() => loadStatus(false), 450);
+  showToast(T("db_p" + p));
+}
+
+async function setSmooth(prof) {
+  await ksuExec(`sh "${TOOLKIT}" smoothness "${prof}"`);
+  await loadStatus(false);
+  showToast(T("saved"));
+}
+
+async function toggleTtl(on) {
+  await ksuExec(`sh "${TOOLKIT}" ttl ${on ? "on" : "off"}`);
+  await loadStatus(false);
+  showToast(T("saved"));
+}
+
+async function runAot() {
+  const btn = document.getElementById("btnAot");
+  const pkg = document.getElementById("selGamePkg").value;
+  if (!pkg) return;
+  const lbl = getAppLabel(pkg);
+  btn.disabled = true;
+  btn.textContent = T("compiling") + " (" + lbl + ")";
+  await ksuExec(`sh "${TOOLKIT}" aot "${pkg}"`);
+  btn.disabled = false;
+  btn.textContent = T("gm_aot_btn") + " • " + lbl;
+  showToast(T("done_aot"));
+}
+
+loadStatus(false).then(() => loadInstalledApps(false));
+</script>
+</body>
+</html>
