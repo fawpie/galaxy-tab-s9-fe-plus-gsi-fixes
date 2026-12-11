@@ -70,7 +70,7 @@ If you are flashing an **Android 16+ GSI** (which needs an offline image patch b
 | **90Hz & Landscape Smoothness Fix** | Standalone landscape animation smoothness module | Included in All-in-One Toolkit | [landscape-smoothness-fix/](landscape-smoothness-fix/) |
 | **Adaptive Brightness Fix** | Standalone Adaptive Brightness RRO overlay | Included in All-in-One Toolkit | [auto-brightness-fix/](auto-brightness-fix/) |
 
-Verify all downloads against [dist/SHA256SUMS.txt](dist/SHA256SUMS.txt).
+Verify all downloads against `SHA256SUMS.txt` attached to **[Releases](https://github.com/fawpie/galaxy-tab-s9-fe-plus-gsi-fixes/releases/latest)**.
 
 ---
 
